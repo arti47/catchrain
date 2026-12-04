@@ -303,7 +303,15 @@ async function startInvestigation() {
   await rerender();
 }
 
+/** A scene the rules do not allow right now says why instead of starting. */
+function refused(type) {
+  const barred = sceneBlocked(type);
+  if (barred) showToast(barred.why);
+  return !!barred;
+}
+
 async function startRest() {
+  if (refused("rest")) return;
   const who = Store.investigator;
   if (!canTakeScene(who)) return;
   const at = Story.mark();
@@ -331,6 +339,7 @@ function restFigure(events) {
 }
 
 async function startObligation() {
+  if (refused("obligation")) return;
   const inv = Store.investigator;
   if (!canTakeScene(inv)) return;
   const open = D.openObligations(inv);
@@ -372,6 +381,7 @@ async function afterIndividualScene() {
 
 /** Also reachable from the Clues tab, where a player is looking at the sets. */
 export async function startTruth() {
+  if (refused("truth")) return;
   const m = Store.mystery;
   const open = D.openSets(m).filter((s) => s.cards.length > 0);
   if (!open.length) { showToast("You need a clue set that is not a false lead."); return; }
@@ -641,6 +651,7 @@ function deskRow(m) {
     struck: Object.keys(inv.struck || {}).filter((k) => inv.struck[k]).join(","),
     obligations: D.openObligations(inv).length, keywords: D.usableKeywords(inv).length,
     threats: D.activeThreats(m).length, scene: m.scene ? m.scene.type : "", done: m.scene && m.scene.done ? 1 : 0,
+    played: m.scenesPlayed || 0,
   });
   return who ? el("div", { class: "desk-wrap" }, who, desk) : desk;
 }

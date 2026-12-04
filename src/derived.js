@@ -1,6 +1,6 @@
 // Pure derivations over investigator + mystery state, plus normalization/migration.
 
-import { FATIGUE_BOXES, CLOCK_SEGMENTS, ATTRIBUTES, ATTRIBUTE_MAX } from "../data.js";
+import { FATIGUE_BOXES, CLOCK_SEGMENTS, ATTRIBUTES, ATTRIBUTE_MAX, DIFFICULTIES } from "../data.js";
 import { APP, uid } from "./core.js";
 
 export const attrValue = (inv, id) => (inv.attributes || {})[id] ?? 0;
@@ -123,8 +123,10 @@ export function normalizeMystery(m) {
   // know whether anything has been played yet. A save from before this counter
   // existed is read from what it has already done rather than assumed fresh.
   if (typeof m.scenesPlayed !== "number") {
+    // Easy and Trivial reveal truth cards before play: those are not a scene played.
+    const atStart = (DIFFICULTIES.find((d) => d.id === m.difficulty) || {}).revealTruths || 0;
     const started = (m.clueDiscard || []).length || Object.keys(m.clueSets || {}).length
-      || (m.truthRevealed || []).length || m.scene || m.ended;
+      || (m.truthRevealed || []).length > atStart || m.scene || m.ended;
     m.scenesPlayed = started ? 1 : 0;
   }
   m.round = m.round && typeof m.round === "object" ? { mode: m.round.mode === "shared" ? "shared" : "individual", scenes: m.round.scenes || {} } : null;

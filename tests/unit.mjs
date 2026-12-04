@@ -809,4 +809,29 @@ await test("an iOS home-screen install is told what it is", () => {
   assert(/apple-mobile-web-app-status-bar-style/.test(INDEX), "iOS has no status bar style, so the notch is painted white");
 });
 
+test("a fresh Easy or Trivial case still opens on an investigation scene (setup step 6)", () => {
+  // Easy and Trivial reveal truth cards before play. Those cards are not a
+  // scene played: a new case must still begin with an investigation.
+  for (const id of ["easy", "trivial"]) {
+    const truth = deck.buildTruth(id);
+    const m = derived.normalizeMystery({ id: "x", genre: "noir", difficulty: id, clueDeck: deck.buildClueDeck(), clueDiscard: [], clueSets: {}, threats: [], ...truth });
+    eq(m.scenesPlayed, 0, `${id}: scenes played on a fresh case`);
+  }
+  // A save from before the counter, mid-case, still reads as started.
+  const old = derived.normalizeMystery({ id: "y", genre: "noir", difficulty: "standard", clueDeck: [], clueDiscard: [{ rank: "2", suit: "S" }], clueSets: {}, threats: [], truthDeck: [], setAside: [], truthRevealed: [] });
+  eq(old.scenesPlayed, 1, "a legacy save with a discard reads as started");
+});
+
+await test("on a fresh case the guide and the scene buttons only offer an investigation (setup step 6)", async () => {
+  const coach = await import("../src/coach.js");
+  const m = freshMystery();
+  m.scenesPlayed = 0;
+  const c = seed(m);
+  // The last segment of the day with an obligation owed, and fatigue high: on any later
+  // scene the guide would send you to an obligation or a rest. Not on the first.
+  Store.update("worn", () => { c.investigators[0].clock = 3; c.investigators[0].fatigue = 4; });
+  const step = coach.nextStep("play");
+  eq(step.id, "pick-investigation", "the guide recommends an investigation first");
+});
+
 process.exit(report() ? 0 : 1);

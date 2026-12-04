@@ -18,7 +18,7 @@ const RULES = [
   { id: "creation", rule: "A new investigator has attributes 2/1/0, fatigue 0 and clock 0", cite: "Ch.1, Creating an investigator", status: "checked" },
   { id: "deck-composition", rule: "Clue deck: ace–10 in four suits plus both jokers (42); truth deck: the twelve face cards, three set aside", cite: "Ch.1, The decks", status: "checked", why: "Checked by count at the start of a standard case (42 clue cards, 9 truth cards); the cards themselves stay hidden until the solve" },
   { id: "difficulty-deck", rule: "Hard adds two red herrings; easy reveals three truth cards, trivial six", cite: "Ch.3, Difficulty", status: "gap", why: "Start playing is always standard; the bots do not use the mystery wizard's difficulty yet" },
-  { id: "first-scene", rule: "Begin play with an investigation scene", cite: "Ch.1, Game setup, step 6", status: "manual", why: "The app bars the other tiles until the first scene; the bots read the bar but do not judge the order" },
+  { id: "first-scene", rule: "Begin play with an investigation scene", cite: "Ch.1, Game setup, step 6", status: "checked" },
   { id: "problem", rule: "Location and object from the genre, treachery from the general table (61–66 name a second object)", cite: "Ch.1, The problem", status: "manual", why: "Rolled table words, nothing to compute" },
   // Tests (Ch.2)
   { id: "dice-d6", rule: "An attribute test rolls 2d6; every die shows 1–6", cite: "Ch.2, Attribute tests", status: "checked" },
@@ -123,6 +123,7 @@ module.exports = {
     { id: "rest-short", rule: "rest-fatigue", file: "src/lifecycle.js", find: "inv.fatigue = Math.max(0, inv.fatigue - die);", replace: "inv.fatigue = Math.max(0, inv.fatigue - die + 1);" },
     { id: "clock-double", rule: "clock-mark", file: "src/lifecycle.js", find: "for (const inv of c.investigators) inv.clock += 1;", replace: "for (const inv of c.investigators) inv.clock += 2;" },
     { id: "xp-extra", rule: "xp-award", file: "src/solve.js", find: "m.correct + diff.xpBonus", replace: "m.correct + diff.xpBonus + 1" },
+    { id: "first-scene-open", rule: "first-scene", file: "src/play.js", find: 'if (type !== "investigation" && !(m.scenesPlayed || 0)) {', replace: "if (false) {" },
     { id: "success-marks-once", rule: "threat-marks", file: "src/roller.js", find: '(outcome.id === "success" ? 2 : 1)', replace: '(outcome.id === "success" ? 1 : 1)' },
   ],
 

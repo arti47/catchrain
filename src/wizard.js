@@ -264,7 +264,7 @@ function startMystery() {
       treachery: mDraft.treachery.value, secondObject: mDraft.secondObject,
       motivation: mDraft.motivation, danger: Settings.get("career") ? (c.carryDanger || 0) : 0,
       clueDeck: buildClueDeck(), clueDiscard: [], clueSets: {}, threats: [],
-      ...truth, startedAt: Date.now(),
+      ...truth, startedAt: Date.now(), scenesPlayed: 0,
     });
     c.carryDanger = 0;
   });
@@ -316,7 +316,7 @@ export function expressStart(genreId = "noir", difficultyId = "standard") {
       motivation: R.randomMotivation().value,
       danger: Settings.get("career") ? (Store.career.carryDanger || 0) : 0,
       clueDeck: buildClueDeck(), clueDiscard: [], clueSets: {}, threats: [],
-      ...truth, startedAt: Date.now(),
+      ...truth, startedAt: Date.now(), scenesPlayed: 0,
     });
     Store.career.carryDanger = 0;
   });

@@ -263,7 +263,16 @@ async function beat(c, bot) {
     return "stage";
   }
   // Between scenes: the picker, or the end of the case.
-  const tiles = (await c.screen.all("scene-pick")).filter((x) => !x.barred);
+  const allTiles = await c.screen.all("scene-pick");
+  if (allTiles.length && t.played === "0") {
+    // Ch.1, setup step 6: the first scene of a case is an investigation — offered, and recommended.
+    const open = allTiles.filter((x) => !x.barred).map((x) => x.type);
+    const f = [];
+    if (open.some((x) => x !== "investigation")) f.push({ type: "rules", message: `A new case offers ${open.join(", ")}; its first scene must be an investigation` });
+    if (next && !/investigation/i.test(next.label)) f.push({ type: "rules", message: `A new case's next step is "${next.label}"; its first scene must be an investigation` });
+    await c.verify(bot, "first-scene", f);
+  }
+  const tiles = allTiles.filter((x) => !x.barred);
   if (tiles.length) {
     if (c.mem.wrap && t.done !== "1") {
       if (await c.need(bot, "resolve", null, "Between scenes the mystery can be resolved")) { c.mem.lastDanger = num(t.danger); return "resolve"; }

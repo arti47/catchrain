@@ -120,8 +120,10 @@ function consequences(ev, { coop }) {
     if (band === "threat_up" && !(has("threat_up") || has("threat_capped") || after.some((x) => x.t === "danger" && !x.note))) effects.push(bad(`Consequence ${total} should raise a threat or the danger; nothing rose`));
     if (band === "discard" && !(after.some((x) => /^discard|deck_empty|false_lead|joker/.test(x.t)))) effects.push(bad(`Consequence ${total} should discard a clue card${coop ? " (two in co-op)" : ""}; none went`));
     if ((band === "fatigue1" || band === "fatigue2") && !has("fatigue")) effects.push(bad(`Consequence ${total} should mark fatigue; none was marked`));
-    if (band === "end") ends.push(has("game_over") ? [] : bad(`Consequence ${total} is 9+ and the investigation did not end`));
-    else if (has("game_over") && !has("deck_empty")) ends.push(bad(`Consequence ${total} ended the investigation; only 9+ does`));
+    // A discard can empty the clue deck, which ends the case on its own (trigger deck_empty).
+    const endedHere = after.some((x) => x.t === "game_over" && x.trigger !== "deck_empty");
+    if (band === "end") ends.push(endedHere ? [] : bad(`Consequence ${total} is 9+ and the investigation did not end`));
+    else if (endedHere) ends.push(bad(`Consequence ${total} ended the investigation; only 9+ does`));
   });
   if (sums.length || ev.some((e) => e.t === "consequence" || e.t === "threat_acts")) out["consequence-sum"] = sums;
   if (ev.some((e) => e.t === "consequence" || e.t === "threat_acts")) out["consequence-bands"] = effects;

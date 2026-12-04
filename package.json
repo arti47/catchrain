@@ -14,7 +14,8 @@
     "playtest": "node .playtest/audit.mjs",
     "transcript": "node .playtest/transcript.mjs",
     "bots": "play-bots run",
-    "bots:quick": "play-bots run --quick"
+    "bots:quick": "play-bots run --quick",
+    "walkthrough": "node bots/walkthrough/walk.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.47.0",

@@ -137,6 +137,12 @@ export function nextStep(currentRoute) {
   const owed = D.openObligations(inv);
   const lastSegment = (inv.clock || 0) >= CLOCK_SEGMENTS - 1;
 
+  // Setup step 6: a case begins with an investigation, whatever else is pressing.
+  if (!(m.scenesPlayed || 0)) {
+    return { id: "pick-investigation", route: "play", press: "Investigation scene",
+      say: "A new case begins with an investigation.",
+      why: "The book's setup ends with \u201cBegin play with an investigation scene\u201d: you need a clue before resting, attending or turning anything over (Ch.1, Game setup)." };
+  }
   if (inv.fatigue >= FATIGUE_BOXES - 1 || D.unstruck(inv).length < 3) {
     return { id: "pick-rest", route: "play", press: "Rest scene", tone: "warn",
       say: "Rest before anything else.",

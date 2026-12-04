@@ -911,6 +911,7 @@ for (const width of WIDTHS) {
     const inv = c.investigators[0];
     inv.fatigue = 4;
     c.mystery.scene = null;
+    c.mystery.scenesPlayed = 1; // past the first scene, which must be an investigation
     localStorage.setItem("citr:v1", JSON.stringify(s));
   });
   await page.reload();
