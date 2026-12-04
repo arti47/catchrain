@@ -48,6 +48,7 @@ export function renderSolve(host) {
     face.setAttribute("aria-hidden", "true");
     add(picker, el("button", {
       class: `pick-card ${out ? "ruled" : ""} ${slot >= 0 ? "picked" : ""}`.replace(/\s+/g, " ").trim(), type: "button",
+      "data-bot": "guess-card", "data-bot-card": rank + suit, "data-bot-ruled": out ? "1" : "0", "data-bot-slot": String(slot),
       "aria-pressed": slot >= 0 ? "true" : "false",
       "aria-label": `${rank} of ${SUIT_NAMES[suit]}${out ? ", ruled out" : ""}${slot >= 0 ? `, guess ${slot + 1}` : ""}`,
       onclick: () => pickCard(rank, suit),
@@ -122,6 +123,16 @@ function renderOutcome(host, c, m) {
     row("Correct", `${correct} of 3`),
     Settings.get("career") && m.xpGained !== undefined ? row("Experience earned", `${m.xpGained} XP (${R.difficulty(m.difficulty).name})`) : null));
   host.lastChild.classList.add("solve-night");
+  // The whole result, as readings for the play bots: once the cards are turned, nothing is hidden.
+  const cardId = (x) => (x ? x.rank + x.suit : "");
+  host.lastChild.dataset.bot = "solve-result";
+  Object.assign(host.lastChild.dataset, {
+    botGuesses: (m.results || []).map((r) => cardId(r.guess)).join(","),
+    botSetaside: m.setAside.map(cardId).join(","),
+    botTruthcards: m.setAside.concat(m.truthDeck, m.truthRevealed).map(cardId).join(","),
+    botCorrect: String(correct), botVerdicts: (m.results || []).map((r) => (r.correct ? "correct" : r.reason === "red herring" ? "herring" : "wrong")).join(","),
+    botXp: m.xpGained === undefined ? "" : String(m.xpGained), botDifficulty: m.difficulty || "", botCareer: Settings.get("career") ? "1" : "0",
+  });
 
   const answers = el("div", {});
   m.answers = m.answers || [];

@@ -17,7 +17,7 @@ import { nextStep } from "./coach.js";
 import * as Story from "./story.js";
 import { renderIntro } from "./screens.js";
 import { go } from "./router.js";
-import { liveHost, section, row, btn, pill, explain, modal, chooseModal, confirmModal, promptModal, showToast, actionBar, emptyState, dieFace, pickDice, cardFace } from "./ui.js";
+import { botTag, liveHost, section, row, btn, pill, explain, modal, chooseModal, confirmModal, promptModal, showToast, actionBar, emptyState, dieFace, pickDice, cardFace } from "./ui.js";
 
 import { illustration, glyph, stagePath, markBoxes, levelBars, testScale, dangerGauge, investigationScale, diceArt, clearingTrack, flatDie, outcomeStamp, oddsStrip, attrPips, fatigueMini, deckStack } from "./art.js";
 const rerender = () => import("./router.js").then((m) => m.render());
@@ -51,6 +51,8 @@ function diceRow(dice, attrValue, total, doubles) {
 function showResult(title, res, extraEvents = [], onReroll, onAgain, at = null) {
   const body = el("div", {});
   const all = [...(res.events || []), ...extraEvents];
+  botTag(body, "test-result", { dice: res.dice.join(","), attr: res.attrValue || 0, total: res.total, outcome: res.outcome.id,
+    danger: res.dangerAtRoll === undefined ? null : res.dangerAtRoll, doubles: res.doubles ? 1 : 0, label: title });
   add(body,
     diceRow(res.dice, res.attrValue || 0, res.total, res.doubles),
     testScale(res.total, res.dangerAtRoll === undefined ? null : res.dangerAtRoll),
@@ -384,9 +386,10 @@ export async function startTruth() {
   Life.startRound("shared");
   Life.startScene("truth");
   Store.mystery.scene.participants = Store.party.map((i) => i.id); // everyone works it out together
+  const deckBefore = Store.mystery.truthDeck.length;
   const out = Life.truthScene(rank);
   Store.mystery.scene.done = true;
-  const turned = el("div", { class: "reveal-row" });
+  const turned = el("div", { class: "reveal-row", "data-bot": "truth-reveal", "data-bot-count": String(out.drawn.length), "data-bot-setsize": String(out.set.cards.length), "data-bot-deckbefore": String(deckBefore) });
   out.drawn.forEach((card, i) => {
     const face = cardFace(card, { flip: true });
     face.style.setProperty("--turn", `${i * 220}ms`);
@@ -544,7 +547,7 @@ function renderNow(host, m, scene, inScene) {
   if (scene && scene.done && (!waiting.length || party.length === 1)) {
     add(host, section("This scene is finished",
       el("p", { class: "muted small", text: "Mark the clock, then choose again — or resolve the mystery now." }),
-      el("div", { class: "btn-row" }, btn("Resolve the mystery instead", () => confirmEnd(), "danger"))));
+      el("div", { class: "btn-row" }, botTag(btn("Resolve the mystery instead", () => confirmEnd(), "danger"), "resolve"))));
     return { action: actionBar("End the scene", endSceneFlow, party.length > 1 ? "Everyone marks the clock" : `Clock ${Store.investigator.clock}/${CLOCK_SEGMENTS}`) };
   }
 
@@ -574,6 +577,7 @@ function renderNow(host, m, scene, inScene) {
       : t.text;
     add(list, el("button", {
       class: `choice with-glyph ${t.id === advised && !barred ? "recommended" : ""}`.trim(), type: "button",
+      "data-bot": "scene-pick", "data-bot-type": t.id, "data-bot-barred": barred ? "1" : null, "data-bot-advised": t.id === advised && !barred ? "1" : null,
       onclick: barred
         ? () => modal({ title: t.name, overlay: true, body: el("div", {}, el("p", { text: barred.why }), el("p", { class: "small muted", text: barred.rule })), actions: [{ label: "Back" }] })
         : handler,
@@ -586,7 +590,7 @@ function renderNow(host, m, scene, inScene) {
   add(host, section(party.length > 1 ? `What next — ${Store.investigator.name}?` : "What next?", list));
   add(host, section("Or stop here",
     el("p", { class: "small muted", text: "You may resolve the mystery at the end of any scene. The fewer truth cards you have revealed, the wilder the guess." }),
-    btn("Resolve the mystery", () => confirmEnd(), "danger")));
+    botTag(btn("Resolve the mystery", () => confirmEnd(), "danger"), "resolve")));
   if (individualRound && party.length > 1) {
     return { action: actionBar("Rest scene", startRest, `${Store.investigator.name} takes a scene`) };
   }
@@ -629,6 +633,15 @@ function deskRow(m) {
     el("button", { class: "desk-item", type: "button", "aria-label": `Danger ${m.danger}. What this means`, onclick: () => ruleSheet("danger") },
       el("span", { class: "desk-art danger-art" }, el("b", { text: String(m.danger) }), dangerGauge(m.danger)),
       label("Danger")));
+  // What the desk shows, as readings for the play bots.
+  botTag(desk, "table", {
+    who: inv.name, invid: inv.id, party: Store.party.length, fatigue: inv.fatigue, clock: inv.clock, day: inv.day,
+    danger: m.danger, deck: m.clueDeck.length, truthdeck: m.truthDeck.length, sets: D.clueSetList(m).length,
+    power: D.attrValue(inv, "power"), insight: D.attrValue(inv, "insight"), method: D.attrValue(inv, "method"),
+    struck: Object.keys(inv.struck || {}).filter((k) => inv.struck[k]).join(","),
+    obligations: D.openObligations(inv).length, keywords: D.usableKeywords(inv).length,
+    threats: D.activeThreats(m).length, scene: m.scene ? m.scene.type : "", done: m.scene && m.scene.done ? 1 : 0,
+  });
   return who ? el("div", { class: "desk-wrap" }, who, desk) : desk;
 }
 
@@ -689,7 +702,7 @@ async function confirmEnd() {
 function renderInvestigation(host, m, scene) {
   // The book's own diagram (p.26): four stages on a line, the one you are in
   // named. It sits where the scene is played, at the foot of the story.
-  const stages = section("Stages", stagePath(scene),
+  const stages = section("Stages", botTag(stagePath(scene), "stage", { stage: scene.stage, force: scene.forceEscape ? 1 : 0 }),
     el("p", { class: "small muted", text: R.stage(scene.stage).note }),
     scene.forceEscape ? el("p", { class: "small", text: "The track filled — you are running for the door." }) : null);
   // Where you are in the scene first; then, until it is set, the scene's opening beat.
@@ -698,7 +711,7 @@ function renderInvestigation(host, m, scene) {
   const threats = D.activeThreats(m);
   const tl = el("div", {});
   for (const t of threats) {
-    add(tl, el("div", { class: "threat" },
+    add(tl, el("div", { class: "threat", "data-bot": "threat", "data-bot-id": t.id, "data-bot-name": t.name, "data-bot-level": String(t.level), "data-bot-marks": String(t.marks || 0) },
       el("div", { class: "threat-head" },
         el("strong", { class: "threat-name" }, glyph("threat", 16),
           t.rivalId && rivalSlot(t.rivalId) ? flatDie(rivalSlot(t.rivalId), "rival") : null, el("span", { text: t.name })),
@@ -709,7 +722,7 @@ function renderInvestigation(host, m, scene) {
         ? el("p", { class: "small", text: `On ${Roller.attachedTo(t).name} — its rolls land on them until someone else acts against it.` })
         : null,
       el("div", { class: "btn-row" },
-        btn("Act against it", () => runTest({ label: `Act against ${t.name}`, purpose: `How do they deal with ${t.name}?`, againstThreatId: t.id })))));
+        botTag(btn("Act against it", () => runTest({ label: `Act against ${t.name}`, purpose: `How do they deal with ${t.name}?`, againstThreatId: t.id })), "act-against", { threat: t.id }))));
   }
   add(host, section(`Threats (${threats.length})`,
     threats.length ? tl : el("p", { class: "muted small", text: "Nothing is in your way. The scene ends when you take the clue." })));
@@ -718,7 +731,7 @@ function renderInvestigation(host, m, scene) {
   if (ready.length) {
     const chips = el("div", { class: "chip-list" });
     for (const k of ready) {
-      add(chips, el("button", { class: `chip tag ${k.signature ? "signature" : ""}`, type: "button", onclick: () => useKeywordFlow(k).then(rerender) },
+      add(chips, el("button", { class: `chip tag ${k.signature ? "signature" : ""}`, type: "button", "data-bot": "keyword", "data-bot-id": k.id, "data-bot-signature": k.signature ? "1" : "0", onclick: () => useKeywordFlow(k).then(rerender) },
         glyph(k.signature ? "seal" : "tag", 16), k.signature ? el("span", { class: "vh", text: "Signature: " }) : null, k.text));
     }
     add(host, section(`Keywords ready (${ready.length})`, chips,

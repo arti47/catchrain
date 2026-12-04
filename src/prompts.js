@@ -159,7 +159,14 @@ export function eventList(events) {
     if (!text) continue;
     // Each line carries the mark of what it is about; a consequence carries its
     // own strip, with the 9 that ends the case, right under the words.
-    add(ul, el("li", { style: `--deal:${ul.children.length}` }, eventGlyph(e.t),
+    // The event's own figures, as readings for the play bots' referee.
+    const read = { "data-bot": "event", "data-bot-t": e.t, "data-bot-n": String(ul.children.length) };
+    for (const k of ["cause", "die", "bonus", "total", "level", "value", "note", "row", "cleared", "fatigue", "danger", "who", "stage", "forced", "name", "marks", "day", "attribute", "trigger", "cards", "outcome", "attrValue", "via"]) {
+      if (e[k] !== undefined && e[k] !== null && typeof e[k] !== "object") read[`data-bot-${k.toLowerCase()}`] = String(e[k]);
+    }
+    if (Array.isArray(e.dice)) read["data-bot-dice"] = e.dice.join(",");
+    if (Array.isArray(e.neglected)) read["data-bot-neglected"] = String(e.neglected.length);
+    add(ul, el("li", { style: `--deal:${ul.children.length}`, ...read }, eventGlyph(e.t),
       el("span", { class: "event-text" }, el("span", { text }),
         e.t === "consequence" && typeof e.total === "number" ? consequenceStrip(e.total) : null)));
   }

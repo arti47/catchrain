@@ -7,7 +7,7 @@ import * as D from "./derived.js";
 import { Store } from "./store.js";
 import { Settings } from "./settings.js";
 import { buildClueDeck, buildTruth } from "./deck.js";
-import { section, row, btn, seg, explain, actionBar, showToast, promptModal } from "./ui.js";
+import { section, row, btn, seg, explain, actionBar, showToast, promptModal, botTag } from "./ui.js";
 import { go } from "./router.js";
 import { glyph, attrPips, withGlyph, truthPreview, blank, rolledValue } from "./art.js";
 
@@ -21,7 +21,7 @@ const newDraft = () => ({
   obligation: "", signature: "", name: "", trait: "", notes: "",
 });
 
-const rollBtn = (label, fn) => btn(label, fn);
+const rollBtn = (label, fn) => botTag(btn(label, fn), "roll", { label });
 
 /**
  * What each step of the investigator wizard is called and what its button says.
@@ -213,12 +213,12 @@ export function renderMysteryWizard(host) {
     }, mDraft.treachery && mDraft.treachery.code),
     mDraft.treachery && mDraft.treachery.needsSecondObject ? line("Second object", mDraft.secondObject, () => { mDraft.secondObject = R.rollGenre(mDraft.genre, "objects").value; rerender(); }) : null,
     el("div", { class: "btn-row" },
-      btn("Roll all three", () => {
+      botTag(btn("Roll all three", () => {
         const p = R.randomProblem(mDraft.genre);
         Object.assign(mDraft, p);
         mDraft.secondObject = p.treachery.needsSecondObject ? R.rollGenre(mDraft.genre, "objects").value : null;
         rerender();
-      }),
+      }), "roll", { label: "Roll all three" }),
       btn("Write it myself", async () => {
         const loc = await promptModal({ title: "Location", value: mDraft.location ? mDraft.location.value : "" });
         if (loc === null) return;
@@ -240,7 +240,7 @@ export function renderMysteryWizard(host) {
     el("p", { class: "small muted", text: "Why does your investigator walk into this?" }),
     el("p", { class: "mono" }, mDraft.motivation ? rolledValue(mDraft.motivation, mDraft.motivationCode) : blank()),
     el("div", { class: "btn-row" },
-      btn("Roll one", () => { const r = R.randomMotivation(); mDraft.motivation = r.value; mDraft.motivationCode = r.code; rerender(); }),
+      rollBtn("Roll one", () => { const r = R.randomMotivation(); mDraft.motivation = r.value; mDraft.motivationCode = r.code; rerender(); }),
       btn("Write my own", async () => { const t = await promptModal({ title: "Motivation", value: mDraft.motivation }); if (t) { mDraft.motivation = t; mDraft.motivationCode = null; rerender(); } }))));
 
   if (Settings.get("career") && Store.career.questions.length) {

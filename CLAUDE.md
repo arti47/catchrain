@@ -445,6 +445,27 @@ into a page of reading and come back the moment you scroll up or one of them
 changes. "What this screen does" is a `?` beside the heading, paired there by
 the router so a screen written later cannot get it wrong.
 
+**The play bots.** Scripted bots from [`arti47/play-bots`](https://github.com/arti47/play-bots)
+play whole cases through the real screens — solo, co-op parties of 2–4 on one
+device, and solo with Manual dice — and a referee written from the rulebook
+re-works every result from what the screen shows. *The play bots come from
+`arti47/play-bots` (engine changes go there, never here); only
+`bots/adapters/catchrain/` lives in this repo.* They touch the app only
+through invisible `data-bot` tags (`ui.botTag`, readings as `data-bot-*`): the
+action bar is `next`, a card is `dialog` with its `dialog-action`s, `choice`s,
+`prompt-input` and `die-face`s, the desk is `table` (who, fatigue, clock, day,
+danger, decks, attributes, strikes), each event line is `event` with its own
+figures, a test card is `test-result`, the story's beats are `beat`, and the
+solve's cards and verdicts are `guess-card` and `solve-result`. A tag never
+changes what a player sees or what a control does. The adapter carries the
+**rules inventory** (every rule in `docs/rules/`, each `checked`, `manual` or
+`gap` with a reason) and **mutants** — planted bugs the referee must catch.
+`npm run bots:quick` (solo, two-player co-op, manual dice; fixed seeds), `npm
+run bots` (every mode, three cases each), `npx play-bots mutate`, and the
+`solo-rpg-playtester` agent through `npx play-bots drive`. Reports go to
+`bots/reports/` (gitignored). `bots/package.json` marks the adapter CommonJS,
+since this project's own modules are ES modules.
+
 **An installed app has to be told.** A home-screen install is resumed from the
 app switcher, not loaded, so nothing looks for a new version unless the app
 asks: it asks at boot, whenever it returns to the foreground, and from a
@@ -481,6 +502,8 @@ in the README rather than hidden behind an encoding.
 | `tests/` | Harnesses, probes (layout, flow, screenshots), the seed fixtures, `routes.mjs` — the route list read out of `main.js` — `controls.mjs`, the one list of what counts as a tap target, and `floors.mjs`, the contrast and size sweep with its named exemptions, so no harness keeps its own copy of any of them (dev only) |
 | `.playtest/` | The playtest driver, the seeded session runner and the transcript renderer: controls pressed by their printed labels, whole sessions from creation to a closed case, solo and co-op, app dice and tapped, and the record laid out as a PDF to read (dev only) |
 | `docs/rules/` | The distilled rules, one file per subsystem — what the audit reads against the engine |
+| `bots/adapters/catchrain/` | The play-bots adapter (dev only): `index.js` (modes, seats, settings, rules inventory, mutants, session script, invariants, driver hooks), `flows.js` (one beat at a time, by `data-bot` tag), `referee.js` (the book's tables, typed from `docs/rules/`) |
+| `.claude/agents/solo-rpg-playtester.md`, `.claude/skills/play-bots/` | From `play-bots init`: the AI playtester agent and the project skill for the bots |
 | `docs/AUDIT.md` | Numbered findings, pass by pass, plus the verified-clean list |
 
 | Module | Responsibility |
@@ -743,7 +766,9 @@ this whole document exists to prevent.
    `npm run playtest` — seeded sessions played to a closed case, with
    `--coop` / `--manual` for the other configurations and `--guided` for a
    session played on the guide's word alone — after any change to the scene
-   loop, the lifecycle, an oracle surface or the guide.
+   loop, the lifecycle, an oracle surface or the guide. `npm run bots:quick`
+   at the end of every feature; a change to a tagged control keeps its
+   `data-bot` tag, and a referee change runs `npx play-bots mutate`.
 5. Every bug fix adds the check that would catch its return, and the check is
    watched failing first.
 6. Copy that states a mechanic is either enforced in the same change or marked
@@ -760,6 +785,7 @@ this whole document exists to prevent.
 
 | Date | Change | Verification | Cache |
 |---|---|---|---|
+| 2026-12-04 | **The play bots** from `arti47/play-bots` (v1.2.0, installed with its `init`) and ported to this game. Every control a player uses and every figure the referee needs carries an invisible `data-bot` tag (`ui.botTag`); nothing a player sees or does changed. Five modes — solo, co-op 2/3/4 on one device, solo with Manual dice — playing whole cases from a blank app to a closed one, three cases a campaign on a full run. A referee written from `docs/rules/`, not from the engine, checks 36 of the book's 60 rules from the screen (test sums and bands, consequences and their effects, fatigue overflow, danger on every move, halving and doubling, the investigation roll, threats acting and being marked, rest, obligations, the clock and the day, truth reveals, the solve, red herrings, experience, the career's danger carry, creation, the decks); 17 are gaps and 7 manual, each with its reason in the inventory. Ten mutants planted in the served files are all caught. | `npm run bots` clean in all five modes, every checked rule exercised; `npx play-bots mutate` 10/10 caught; full smoke; unit 69; interaction, walk, scan, deploy path; solo, guided, manual-dice and co-op playtests | citr-v27 |
 | 2026-10-13 | **The Story: the scene is the journal.** Playing and journalling were two places — the Table pressed buttons, the Notebook logged them — so writing was paperwork after the game. Now the Table tells the case as it is played (new `src/story.js`): every engine event becomes a beat with a sentence in the case's own nouns and its dice as a chip that opens to the exact arithmetic; under each beat of the scene in play is an **Add a line…** seeded with a two-word oracle prompt, saved as you type and kept through an undo; each scene is a chapter with its mark and day, ended by the clock; the book's two questions are the scene's opening beat with the oracle's words already out as tiles; the pen at the foot keeps your line or asks the oracle. Dialogs on the Table are cards in the page (`#live`) — choices, rolls, prompts — with the Next button stepping aside, and a card holds its beats back until it closes so nothing is told twice; only the day turning, the case ending and reference sheets stay whole-screen. The Notebook files every case as its story, the one in play pointing back to the Table; the text export reads the same. Journal entries carry `meta.case`, the cap rises to 2,000, and the old framing card and its helpers are gone. Engine untouched: every sentence's figures are read off the event, and the mechanical line is kept as the entry's text. | one smoke block (8ak), watched failing against v25; ~20 older checks moved from the framing card, journal story view and full-screen decisions to the story; full smoke with the floors sweep; unit 69; interaction, walk, scan, deploy path; probe; solo, guided, manual-dice and co-op playtests (the driver writes with the pen and reads no story text as a control); eyes-on in both themes | citr-v26 |
 | 2026-10-08 | A toast never went away. Its hidden state slid it down 150% of its own height, which is less than the height it is lifted to clear the dock, so "Everything erased." and every other toast stayed parked on the Next button for good. Hidden is now invisible (opacity and visibility, after the slide), and both toasts sit above the dock by its measured `--dock` height instead of a fixed 84px that an opened or warning guide outgrew. | one smoke block (8aj), all four checks watched failing; full smoke; unit 69; deploy path; interaction, scan, walk; probe; solo and guided playtests | citr-v25 |
 | 2026-10-08 | **The Table and the Moment** — the interface rethought, the engine untouched. Three tabs (Table · Notebook · Book) and a gear; every other screen a drawer with a way back, no sub-tab bars. The Table is a case strip over a desk of four drawn objects; the scene picker is four tiles. Rolls, scene openings, the day's turn and the solve are full-screen Moments: the outcome as one big word, events dealt like cards, the dawn and the reveal on their own ground. The guide is one line above the Next button, which a first session points at; the numbers are drawings with no labels; helper prose and links fold under one **More**; the investigator is a card that turns over; clue sets sit on a corkboard; a blank app is three illustrated panels; Settings is Game rules and Look with the rest folded; night is the default theme. Found on the way: a guide that warned or was opened grew the dock over the foot of the page (now measured into `--dock`, guard watched failing), and a toast could cover the button you scrolled to; `centreInScroller` lost its last reader and went. | one smoke block of 30 checks (8ai), watched failing; the dock guard watched failing; ~60 older smoke checks rewritten to the new shell without dropping a rule check; unit 69; interaction, walk, scan, deploy path; probe 15 routes at 44px, 0 overflow; solo, guided, manual-dice and co-op playtests; eyes-on in both themes | citr-v24 |

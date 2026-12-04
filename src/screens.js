@@ -12,7 +12,7 @@ import { RULES_LIBRARY } from "./library.js";
 import { resetDrafts, expressStart } from "./wizard.js";
 import { recapCard } from "./coach.js";
 import { Updates } from "./updates.js";
-import { xlink, section, row, defRow, btn, seg, pill, explain, modal, promptModal, confirmModal, chooseModal, showToast, actionBar, emptyState, dieFace } from "./ui.js";
+import { botTag, xlink, section, row, defRow, btn, seg, pill, explain, modal, promptModal, confirmModal, chooseModal, showToast, actionBar, emptyState, dieFace } from "./ui.js";
 import { go, routeTitle } from "./router.js";
 
 import { illustration, glyph, resultPips, yesNoScale, caseFile, dangerGauge, wordTiles, costPips, d66Code as d66Dice,
@@ -72,7 +72,7 @@ export function renderHome(host) {
     el("div", { class: "btn-row" },
       btn("Open the sheet", () => go("sheet")),
       Settings.get("multiplayer")
-        ? btn("Add an investigator", () => go("wizard"))
+        ? botTag(btn("Add an investigator", () => go("wizard")), "add-investigator")
         : null,
       Settings.get("multiplayer") && Store.availableToBorrow().length
         ? btn("Bring one in", async () => {

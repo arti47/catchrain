@@ -41,7 +41,7 @@ export function modal({ title, body, actions = [], dismissable = true, onClose, 
   actions.forEach((a, i) => {
     const btn = el("button", {
       class: `btn ${a.kind || (i === 0 ? "primary" : "ghost")}`,
-      type: "button",
+      type: "button", "data-bot": "dialog-action", "data-bot-label": typeof a.label === "string" ? a.label : null,
       onclick: () => { const keep = a.onClick && a.onClick(); if (!keep) closeModal(); },
     }, a.label);
     add(foot, btn);
@@ -53,8 +53,8 @@ export function modal({ title, body, actions = [], dismissable = true, onClose, 
   const overlay = inline
     // The same card, as a beat: still `.modal-overlay` so every flow and every
     // harness finds it where it always did, but in the page and not over it.
-    ? el("div", { class: "modal-overlay beat-live", role: "group", "aria-labelledby": "modal-title" }, card)
-    : el("div", { class: `modal-overlay moment ${tone}`.trim(), role: "dialog", "aria-modal": "true", "aria-labelledby": "modal-title" }, card);
+    ? el("div", { class: "modal-overlay beat-live", role: "group", "aria-labelledby": "modal-title", "data-bot": "dialog", "data-bot-title": title || "", "data-bot-inline": "1" }, card)
+    : el("div", { class: `modal-overlay moment ${tone}`.trim(), role: "dialog", "aria-modal": "true", "aria-labelledby": "modal-title", "data-bot": "dialog", "data-bot-title": title || "" }, card);
   if (!inline) overlay.addEventListener("mousedown", (e) => { if (e.target === overlay && dismissable) closeModal(); });
   const onKey = (e) => {
     if (e.key === "Escape" && dismissable) { closeModal(); return; }
@@ -110,8 +110,8 @@ export function promptModal({ title, message, value = "", placeholder = "", mult
     let settled = false;
     const resolve = (v) => { if (!settled) { settled = true; resolveRaw(v); } };
     const input = multiline
-      ? el("textarea", { class: "input", rows: 4, placeholder })
-      : el("input", { class: "input", type: "text", placeholder });
+      ? el("textarea", { class: "input", rows: 4, placeholder, "data-bot": "prompt-input" })
+      : el("input", { class: "input", type: "text", placeholder, "data-bot": "prompt-input" });
     input.value = value;
     modal({
       title,
@@ -133,9 +133,9 @@ export function chooseModal({ title, message, options, allowCancel = true, figur
     let picked = false;
     const settle = (value) => { if (!picked) { picked = true; resolve(value); } };
     const list = el("div", { class: "choice-list" });
-    options.forEach((o) => {
+    options.forEach((o, oi) => {
       add(list, el("button", {
-        class: "choice", type: "button",
+        class: "choice", type: "button", "data-bot": "choice", "data-bot-index": String(oi), "data-bot-label": o.label,
         onclick: () => { settle(o.value); closeModal(); },
       }, o.art || null,
          el("span", { class: o.art ? "choice-text" : "" },
@@ -174,7 +174,7 @@ export function pickDice(label, count = 1) {
       const row = el("div", { class: "dice-pick", role: "radiogroup", "aria-label": count > 1 ? `Die ${d + 1}` : "Your die" });
       for (let f = 1; f <= 6; f++) {
         add(row, el("button", {
-          class: "die-choice", type: "button", role: "radio", "aria-checked": "false",
+          class: "die-choice", type: "button", role: "radio", "aria-checked": "false", "data-bot": "die-face", "data-bot-die": String(d), "data-bot-face": String(f),
           "aria-label": `${f}`, dataset: { face: String(f) },
           onclick: (e) => {
             chosen[d] = f;
@@ -248,7 +248,7 @@ export function explain(text) {
 /** Pinned primary action. Returns the bar and its spacer together so neither is forgotten. */
 export function actionBar(label, onClick, context) {
   const bar = el("div", { class: "action-bar" },
-    el("button", { class: "btn primary big", type: "button", onclick: onClick },
+    el("button", { class: "btn primary big", type: "button", onclick: onClick, "data-bot": "next", "data-bot-label": label },
       el("span", { text: label }), context ? el("span", { class: "action-context", text: context }) : null));
   const spacer = el("div", { class: "action-spacer" });
   return [spacer, bar];
@@ -281,7 +281,7 @@ export function seg(items, current, onPick, label) {
   for (const it of items) {
     const on = it.value === current;
     add(group, el("button", {
-      class: `seg-opt ${on ? "on" : ""}`.trim(), type: "button",
+      class: `seg-opt ${on ? "on" : ""}`.trim(), type: "button", "data-bot": "seg-opt", "data-bot-group": label || "", "data-bot-value": String(it.value),
       role: "radio", "aria-checked": on ? "true" : "false",
       tabindex: on ? "0" : "-1",
       onclick: () => onPick(it.value),
@@ -295,6 +295,17 @@ export function seg(items, current, onPick, label) {
     }, it.label));
   }
   return group;
+}
+
+/**
+ * An invisible test tag for the play bots (data-bot="name", readings as
+ * data-bot-*). Tags never change what a player sees or what a control does.
+ */
+export function botTag(node, name, readings = {}) {
+  if (!node) return node;
+  node.dataset.bot = name;
+  for (const [k, v] of Object.entries(readings)) if (v !== null && v !== undefined) node.setAttribute(`data-bot-${k}`, String(v));
+  return node;
 }
 
 export const pill = (text, kind = "") => el("span", { class: `pill ${kind}`, text });

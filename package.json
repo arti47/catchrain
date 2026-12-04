@@ -12,9 +12,12 @@
     "sw": "node tests/sw-update.mjs",
     "shots": "node tests/probe-shots.mjs",
     "playtest": "node .playtest/audit.mjs",
-    "transcript": "node .playtest/transcript.mjs"
+    "transcript": "node .playtest/transcript.mjs",
+    "bots": "play-bots run",
+    "bots:quick": "play-bots run --quick"
   },
   "devDependencies": {
-    "playwright-core": "^1.47.0"
+    "playwright-core": "^1.47.0",
+    "play-bots": "github:arti47/play-bots#v1.2.0"
   }
 }

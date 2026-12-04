@@ -190,7 +190,7 @@ function lineField(entry, readOnly, open = true) {
   // Older chapters show what was written; a tap on the beat opens the pen there.
   if (!open && !meta.line) return null;
   const ta = el("textarea", {
-    class: "beat-input", rows: 1,
+    class: "beat-input", rows: 1, "data-bot": "beat-line",
     "aria-label": "Your line",
     placeholder: meta.prompt ? `Add a line… (${meta.prompt})` : "Add a line…",
   });
@@ -304,6 +304,9 @@ export function storyColumn(entries, { readOnly = false, hideFrom = null, seen =
       prose.addEventListener("click", openIt);
       prose.addEventListener("keydown", (ev) => { if (ev.key === "Enter") openIt(ev); });
     }
+    node.dataset.bot = "beat";
+    node.dataset.botKind = e.kind;
+    if (e.meta && e.meta.t) node.dataset.botT = e.meta.t;
     add(chapter, node);
   });
   return col;
@@ -328,11 +331,11 @@ export const held = () => holdFrom;
 export function framingBeat(scene, who) {
   if (!Settings.get("sceneFraming") || !scene || scene.framing) return null;
   if (!scene.frameWords) Store.quietly(() => { scene.frameWords = R.subjectWords(R.rollSubject(true)); });
-  const ta = el("textarea", { class: "input framing-input", rows: 3, "aria-label": "Set the scene", placeholder: `${SCENE_FRAMING.questions.join(" ")}` });
+  const ta = el("textarea", { class: "input framing-input", rows: 3, "data-bot": "frame-input", "aria-label": "Set the scene", placeholder: `${SCENE_FRAMING.questions.join(" ")}` });
   const tiles = el("div", { class: "word-tiles framing-tiles", role: "list" });
   const paint = () => {
     tiles.replaceChildren(...scene.frameWords.map((w) => el("button", {
-      class: "word-tile", type: "button", role: "listitem", "aria-label": `Use “${w}”`,
+      class: "word-tile", type: "button", role: "listitem", "data-bot": "frame-word", "aria-label": `Use “${w}”`,
       onclick: () => { ta.value = `${ta.value}${ta.value && !/\s$/.test(ta.value) ? " " : ""}${w}`; ta.focus(); },
     }, w)));
   };
@@ -343,7 +346,7 @@ export function framingBeat(scene, who) {
     Store.update("set the scene", () => { scene.framing = text; });
     Store.journal("scene", text, { framing: true });
     rerender();
-  } }, "Set the scene");
+  }, "data-bot": "frame-set" }, "Set the scene");
   ta.addEventListener("input", () => { set.disabled = !ta.value.trim(); });
   // A tile put into the answer counts as writing it.
   tiles.addEventListener("click", () => { set.disabled = !ta.value.trim(); });
@@ -372,7 +375,7 @@ export function pen() {
     }
     rerender();
   };
-  const ta = el("textarea", { class: "beat-input pen-input", rows: 1, "aria-label": "Write a line", placeholder: "Write what happens next…" });
+  const ta = el("textarea", { class: "beat-input pen-input", rows: 1, "data-bot": "pen-input", "aria-label": "Write a line", placeholder: "Write what happens next…" });
   ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = `${ta.scrollHeight}px`; });
   const keep = () => {
     const t = ta.value.trim();
@@ -382,13 +385,13 @@ export function pen() {
     rerender();
   };
   ta.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); keep(); } });
-  const keepBtn = el("button", { class: "btn ghost pen-btn", type: "button", disabled: true, onclick: keep }, glyph("pen", 15), el("span", { text: "Keep" }));
+  const keepBtn = el("button", { class: "btn ghost pen-btn", type: "button", disabled: true, onclick: keep, "data-bot": "pen-keep" }, glyph("pen", 15), el("span", { text: "Keep" }));
   ta.addEventListener("input", () => { keepBtn.disabled = !ta.value.trim(); });
   return el("div", { class: "pen", role: "group", "aria-label": "Your pen" },
     ta,
     el("div", { class: "pen-row" },
       keepBtn,
-      el("button", { class: "btn ghost pen-btn", type: "button", onclick: () => ask("words") }, glyph("tiles", 15), el("span", { text: "Oracle" })),
-      el("button", { class: "btn ghost pen-btn", type: "button", onclick: () => ask("yesno") }, glyph("die", 15), el("span", { text: "Yes / no" }))));
+      el("button", { class: "btn ghost pen-btn", type: "button", onclick: () => ask("words"), "data-bot": "pen-oracle" }, glyph("tiles", 15), el("span", { text: "Oracle" })),
+      el("button", { class: "btn ghost pen-btn", type: "button", onclick: () => ask("yesno"), "data-bot": "pen-yesno" }, glyph("die", 15), el("span", { text: "Yes / no" }))));
 }
 
