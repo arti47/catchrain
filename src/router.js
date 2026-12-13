@@ -96,6 +96,24 @@ function watchDock(actionHost) {
   set();
 }
 
+/**
+ * The tab bar grows with the phone's text size, and the dock, the toasts and
+ * the screen's own padding all sit on top of it by `--tabbar`. A fixed 58px let
+ * the Next button and a card's own buttons slide under a bar that had grown,
+ * so a tap on them landed on a tab: it is measured, like the dock.
+ */
+let tabWatch = null;
+function watchTabBar() {
+  const bar = document.querySelector("#tab-bar");
+  if (!bar || tabWatch) return;
+  const set = () => {
+    const tab = bar.querySelector(".tab");
+    if (tab) document.documentElement.style.setProperty("--tabbar", `${Math.ceil(tab.getBoundingClientRect().height)}px`);
+  };
+  if (typeof ResizeObserver === "function") { tabWatch = new ResizeObserver(set); tabWatch.observe(bar); }
+  set();
+}
+
 export function setBadges(fn) { badgeFn = fn; }
 
 /**
@@ -174,6 +192,7 @@ export async function render() {
   host.classList.toggle("has-guide", !!(out && out.action && guide));
   watchDock(actionHost);
   renderTabs();
+  watchTabBar();
   // A screen that changed arrives; one that re-rendered under you does not, or
   // every roll would fade the page you are reading.
   if (!sameScreen) {

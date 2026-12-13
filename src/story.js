@@ -276,7 +276,7 @@ export function storyColumn(entries, { readOnly = false, hideFrom = null, seen =
     const start = sceneStart(e);
     if (start) {
       chapter = el("section", { class: `chapter ${start}` },
-        el("h3", { class: "chapter-head" }, glyph(start, 18, "chapter-glyph"),
+        el("h2", { class: "chapter-head" }, glyph(start, 18, "chapter-glyph"),
           el("span", { text: R.sceneType(start).name }), el("span", { class: "chapter-day", text: `Day ${e.day || 1}` })));
       add(col, chapter);
     }

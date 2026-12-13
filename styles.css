@@ -214,10 +214,16 @@ h1, h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; li
 }
 h1 { font-size: 1.45rem; }
 h2 { font-size: 1.15rem; }
-h3 {
+h3, .label-head {
   font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em;
   color: var(--ink-3); margin: 0 0 .6rem;
 }
+/* Headings follow the outline (h1 → h2 → h3) for a screen reader; these keep the
+   look they had at the level below. */
+.label-head { font-family: var(--sans); line-height: inherit; }
+.card-title { margin: 0 0 .6rem; line-height: inherit; }
+.chapter-head { text-transform: uppercase; letter-spacing: .14em; color: var(--ink-3); line-height: inherit; }
+.rule-entry-name { text-transform: none; letter-spacing: inherit; color: inherit; }
 p { margin: 0 0 .6rem; }
 p:last-child { margin-bottom: 0; }
 .muted { color: var(--ink-2); }
@@ -239,7 +245,8 @@ b, strong { font-weight: 650; }
   background: var(--glass); backdrop-filter: saturate(140%) blur(12px);
   border-bottom: 1px solid var(--line);
 }
-.brand { display: flex; align-items: center; gap: .55rem; text-decoration: none; color: var(--ink); }
+/* The title is a link to the Table: a full tap target, and one line however large the text. */
+.brand { display: flex; align-items: center; gap: .55rem; text-decoration: none; color: var(--ink); min-height: var(--tap); min-width: 0; flex: 0 1 auto; }
 /* A drop, in ink. It used to be a lit amber dot, which spent the one colour
    that is supposed to mean danger and nothing else on the title bar. */
 .brand-mark {
@@ -248,8 +255,10 @@ b, strong { font-weight: 650; }
   transform: rotate(180deg);
   opacity: .85;
 }
-.brand-name { font-family: var(--serif); font-size: 1rem; font-weight: 600; letter-spacing: .01em; }
-.header-tools { display: flex; gap: 2px; }
+.brand-name { font-family: var(--serif); font-size: 1rem; font-weight: 600; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.header-tools { display: flex; gap: 2px; flex: none; }
+/* Undo says so in a word: an arrow alone is not where a newcomer looks for a way back. */
+.icon-btn.with-word { gap: .3rem; padding: 0 .55rem 0 .4rem; font-size: .86rem; font-weight: 600; }
 .icon-btn {
   min-width: var(--tap); min-height: var(--tap); border: 0; background: transparent;
   color: var(--ink-3); font-size: 1rem; border-radius: var(--r-sm); cursor: pointer;
@@ -351,7 +360,7 @@ b, strong { font-weight: 650; }
   border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
 }
 .tab {
-  position: relative; flex: 1; min-height: var(--tabbar);
+  position: relative; flex: 1; min-height: 58px; /* --tabbar is measured from this bar: it grows with large text */
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   border: 0; background: none; color: var(--ink-3); text-decoration: none; cursor: pointer;
   font-size: .72rem; letter-spacing: .05em; text-transform: uppercase;
@@ -788,7 +797,8 @@ button.chip:hover { border-color: var(--accent); }
   border-radius: var(--r-sm); padding: .65rem .75rem; margin-bottom: .5rem; background: var(--panel-2);
 }
 .threat.removed { opacity: .5; border-left-color: var(--ok); }
-.threat-head { display: flex; justify-content: space-between; gap: .5rem; align-items: center; }
+.threat-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; align-items: center; }
+.threat-head > * { min-width: 0; }
 .threat-head strong { font-family: var(--serif); font-size: 1rem; }
 
 /* --------------------------------------------------------------- dice
@@ -1162,6 +1172,10 @@ details.framing .ask li { font-size: .89rem; margin-bottom: .15rem; }
 .choice.with-glyph { display: flex; align-items: center; gap: .8rem; }
 .choice-glyph { flex: 0 0 auto; color: var(--ink-2); }
 .choice-text { flex: 1 1 auto; min-width: 0; display: block; }
+/* A row choice (an approach and its odds, a scene) puts its words under its drawing
+   when the text is too large to sit beside it, rather than widening the card. */
+.choice-list:not(.tiles) .choice.with-glyph { flex-wrap: wrap; }
+.choice-list:not(.tiles) .choice.with-glyph .choice-text { flex: 1 1 8rem; overflow-wrap: anywhere; }
 .choice[aria-disabled="true"] .choice-glyph { color: var(--ink-3); }
 
 /* The signature seal, in the truth blue the chip is already drawn in. */
@@ -1831,7 +1845,10 @@ html:has(.screen.has-action) { scroll-padding-bottom: calc(var(--tabbar) + env(s
 }
 
 /* The desk: four things you keep an eye on, each a way into its drawer. */
-.desk { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin: 0 0 1rem; }
+/* Four across at any normal size; at the phone's largest text they wrap two by two
+   rather than widen the page (rem tracks: they grow with the text). */
+.desk { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4rem), 1fr)); gap: .5rem; margin: 0 0 1rem; }
+.desk-item { min-width: 0; }
 .desk-item {
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .35rem;
   min-height: 82px; padding: .55rem .2rem .45rem; border-radius: var(--r);
@@ -1850,7 +1867,8 @@ html:has(.screen.has-action) { scroll-padding-bottom: calc(var(--tabbar) + env(s
 .danger-art .danger-gauge, .danger-art svg { max-width: 64px; }
 
 /* The scene picker: four tiles, two to a row. */
-.choice-list.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+.choice-list.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: .55rem; }
+.choice-list.tiles .choice { min-width: 0; }
 .choice-list.tiles .choice.with-glyph {
   flex-direction: column; align-items: flex-start; gap: .45rem; min-height: 112px; padding: .8rem;
 }
@@ -2010,7 +2028,7 @@ body[data-route="play"] .desk-label { font-size: .72rem; }
 .chapter { position: relative; padding: 0 0 .4rem .9rem; border-left: 1px solid var(--line); margin-left: .35rem; }
 .chapter.prologue:empty { display: none; }
 .chapter-head {
-  display: flex; align-items: center; gap: .45rem; margin: 1.1rem 0 .55rem -1.35rem;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: 1.1rem 0 .55rem -1.35rem;
   font-family: var(--serif); font-size: 1.15rem; font-weight: 600;
 }
 .chapter-head .chapter-glyph { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
@@ -2044,6 +2062,8 @@ body[data-route="play"] .desk-label { font-size: .72rem; }
 .dice-chip > summary .die { width: 20px; height: 20px; }
 .dice-chip > summary b { font-size: .86rem; margin-left: 2px; font-variant-numeric: tabular-nums; }
 .dice-chip[open] { flex-basis: 100%; }
+/* …on a line of its own: the row wraps while it is open, so the sentence keeps its width. */
+.beat-prose:has(> .dice-chip[open]), .beat.minor:has(> .dice-chip[open]), .beat.oracle:has(> .dice-chip[open]) { flex-wrap: wrap; }
 .dice-chip-full { display: block; font-size: .84rem; color: var(--ink-2); padding: 0 .3rem .3rem; }
 
 /* Your line under a beat: a faint field until you write in it. */
@@ -2070,7 +2090,8 @@ body[data-route="play"] .desk-label { font-size: .72rem; }
 
 /* The pen: your own words and the oracle, always at the foot. */
 .pen { margin: .6rem 0 .8rem; border-top: 1px solid var(--line); padding-top: .4rem; }
-.pen-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; margin-top: .35rem; }
+.pen-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr)); gap: .35rem; margin-top: .35rem; }
+.pen-row > * { min-width: 0; }
 .pen-btn { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-height: var(--tap); padding: .3rem .4rem; font-size: .84rem; }
 body.has-live .to-top { opacity: 0; pointer-events: none; }
 
@@ -2084,6 +2105,9 @@ body.has-live .to-top { opacity: 0; pointer-events: none; }
   border-left: 4px solid var(--accent);
 }
 .modal-overlay.beat-live .modal-actions .btn { min-height: 48px; }
+/* A card in the page pins its buttons to the bottom of the screen when it is taller
+   than the screen: above the tab bar, never under it, where a tap lands on a tab. */
+.modal-overlay.beat-live .modal-actions { bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) - .9rem); }
 .modal-overlay.beat-live .moment-art { display: none; }
 /* While a card waits for you, it is the thing to press: the Next button steps aside. */
 body.has-live[data-route="play"] #action-host { display: none; }

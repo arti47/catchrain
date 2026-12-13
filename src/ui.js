@@ -110,8 +110,8 @@ export function promptModal({ title, message, value = "", placeholder = "", mult
     let settled = false;
     const resolve = (v) => { if (!settled) { settled = true; resolveRaw(v); } };
     const input = multiline
-      ? el("textarea", { class: "input", rows: 4, placeholder, "data-bot": "prompt-input" })
-      : el("input", { class: "input", type: "text", placeholder, "data-bot": "prompt-input" });
+      ? el("textarea", { class: "input", rows: 4, placeholder, "aria-label": title || "Your answer", "data-bot": "prompt-input" })
+      : el("input", { class: "input", type: "text", placeholder, "aria-label": title || "Your answer", "data-bot": "prompt-input" });
     input.value = value;
     modal({
       title,
@@ -256,7 +256,7 @@ export function actionBar(label, onClick, context) {
 
 export const section = (title, ...children) =>
   el("section", { class: "card" },
-    !title ? null : typeof title === "string" ? el("h3", { class: "card-title", text: title }) : el("h3", { class: "card-title" }, title),
+    !title ? null : typeof title === "string" ? el("h2", { class: "card-title", text: title }) : el("h2", { class: "card-title" }, title),
     ...children);
 
 export const row = (label, value) =>

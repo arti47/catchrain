@@ -3297,6 +3297,148 @@ for (const width of WIDTHS) {
   await ctx.close();
 }
 
+// 8al. what the UX bots found (play-bots 1.3.1): a double tap, a barred tile with
+// only a way back, 200% text, an unlabelled field, the heading outline, the
+// title's tap target, the dock's place in reading order, and Undo in a word.
+{
+  const n = failures.length;
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto(base);
+  await page.waitForTimeout(500);
+  await page.locator("[data-bot=next]").click();
+  await page.waitForTimeout(400);
+  // A fresh case: a barred tile says why AND offers the scene that is open.
+  await page.locator(".modal-card button", { hasText: "Look around first" }).click().catch(() => {});
+  await page.waitForTimeout(300);
+  await page.locator("[data-bot=scene-pick][data-bot-type=rest]").click({ force: true });
+  await page.waitForTimeout(300);
+  const barred = await page.locator(".modal-card button").allInnerTexts();
+  if (!barred.some((t) => /investigation/i.test(t))) fail(`a barred scene tile offers only ${JSON.stringify(barred)}: a dead end`);
+  else {
+    await page.locator(".modal-card button", { hasText: /investigation/i }).click();
+    await page.waitForTimeout(500);
+    if (!(await page.locator("[data-bot=dialog][data-bot-title=Investigation]").count())) fail("the barred tile's offer did not start the investigation");
+  }
+  // The keyword / clue prompt field is named for a screen reader.
+  const unnamed = await page.evaluate(async () => {
+    const ui = await import("../src/ui.js");
+    const p = ui.promptModal({ title: "You come away with something", value: "x" });
+    await new Promise((r) => setTimeout(r, 200));
+    const f = document.querySelector("[data-bot=prompt-input]");
+    const name = f && f.getAttribute("aria-label");
+    document.querySelectorAll(".modal-card .btn")[1]?.click();
+    await p.catch(() => {});
+    return name;
+  });
+  if (!unnamed) fail("the prompt card's text field has no accessible name");
+  // Undo in a word, the title a full tap target, the dock ahead of the screen.
+  const frame = await page.evaluate(() => ({
+    undo: document.querySelector("#undo-btn").innerText.trim(),
+    brand: document.querySelector(".brand").getBoundingClientRect().height,
+    dockFirst: !!(document.querySelector("#action-host").compareDocumentPosition(document.querySelector("#screen")) & Node.DOCUMENT_POSITION_FOLLOWING),
+  }));
+  if (!/undo/i.test(frame.undo)) fail(`the header's undo shows no word ("${frame.undo}")`);
+  if (frame.brand < 44) fail(`the title link is ${frame.brand}px tall, under the 44px floor`);
+  if (!frame.dockFirst) fail("the Next button comes after the whole screen in reading order");
+  // Headings never skip a level, on the Table, in the Book and in a rule sheet.
+  const skips = async () => page.evaluate(() => {
+    const hs = [...document.querySelectorAll("h1,h2,h3,h4,h5,h6")].filter((h) => h.getClientRects().length && !h.closest("[aria-hidden=true]"));
+    const out = []; let prev = 0;
+    for (const h of hs) { const l = +h.tagName[1]; if (prev && l > prev + 1) out.push(`${h.tagName} after h${prev}: ${h.textContent.trim().slice(0, 30)}`); prev = l; }
+    return out;
+  });
+  await page.goto(`${base}#/play`); await page.reload(); await page.waitForTimeout(600);
+  const playSkips = await skips();
+  await page.locator(".desk-item", { hasText: /danger/i }).first().click().catch(() => {});
+  await page.locator("button[aria-label^='Danger']").first().click().catch(() => {});
+  await page.waitForTimeout(400);
+  if (!(await page.locator(".rule-entry-name").count())) fail("tapping danger on the desk opened no rule sheet to check");
+  const sheetSkips = await skips();
+  await page.goto(`${base}#/rules`); await page.waitForTimeout(400);
+  const ruleSkips = await skips();
+  for (const [where, list] of [["the Table", playSkips], ["a rule sheet", sheetSkips], ["the Book", ruleSkips]]) if (list.length) fail(`headings skip a level on ${where}: ${list[0]}`);
+  // A double tap that opens the investigator does not carry on to the drawer's way back.
+  await page.goto(`${base}#/play`); await page.reload(); await page.waitForTimeout(600);
+  const who = await page.locator("[aria-label*='Open the investigator']").first().boundingBox();
+  await page.touchscreen.tap(who.x + who.width / 2, who.y + who.height / 2);
+  await page.touchscreen.tap(who.x + who.width / 2, who.y + who.height / 2);
+  await page.waitForTimeout(500);
+  const route = await page.evaluate(() => location.hash);
+  if (!/sheet/.test(route)) fail(`a double tap on the investigator ended on ${route}, not the investigator`);
+  // An opened dice chip takes a line of its own; it does not squeeze the sentence
+  // beside it to a word a line.
+  await page.goto(`${base}#/play`); await page.reload(); await page.waitForTimeout(600);
+  const squeeze = await page.evaluate(async () => {
+    const chip = [...document.querySelectorAll(".beat-prose .dice-chip")].find((d) => d.getClientRects().length);
+    if (!chip) return "no chip";
+    chip.querySelector("summary").click();
+    await new Promise((r) => setTimeout(r, 150));
+    const prose = chip.parentElement.querySelector(":scope > span:not(.glyph)");
+    const w = prose.getBoundingClientRect().width, all = chip.parentElement.getBoundingClientRect().width;
+    return w / all < 0.5 ? `${Math.round(w)}px of ${Math.round(all)}px` : "";
+  });
+  if (squeeze) fail(`an opened dice chip squeezes its sentence (${squeeze})`);
+  await ctx.close();
+
+  // 200% text: nothing widens the page, and the Next button is not under the tab bar.
+  const big = await newPage(390);
+  await big.page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = "html{font-size:200% !important}"; document.head.appendChild(st); }));
+  await big.page.goto(base);
+  await big.page.waitForTimeout(500);
+  await big.page.locator("[data-bot=next]").click();
+  await big.page.waitForTimeout(400);
+  await big.page.locator(".modal-card button", { hasText: "Play the first scene" }).click();
+  await big.page.waitForTimeout(500);
+  const wide = await big.page.evaluate(() => document.documentElement.scrollWidth);
+  if (wide > 391) fail(`at 200% text the Table is ${wide}px wide on a 390px phone`);
+  const under = await big.page.evaluate(() => {
+    const b = document.querySelector("#action-host .btn.primary").getBoundingClientRect();
+    const tab = document.querySelector("#tab-bar").getBoundingClientRect();
+    return Math.round(b.bottom - tab.top);
+  });
+  if (under > 0) fail(`at 200% text the Next button runs ${under}px under the tab bar`);
+  // A card taller than the screen pins its buttons to the bottom — of the page
+  // above the tab bar, not under it, where a tap lands on Notebook.
+  await big.page.locator("[data-bot=next]").click();
+  await big.page.waitForTimeout(700);
+  const pinned = await big.page.evaluate(() => {
+    const b = [...document.querySelectorAll(".modal-card button")].find((e) => /Set the scene/.test(e.innerText));
+    if (!b) return "no card";
+    b.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+    window.scrollBy(0, -400);   // the card's top in view, its foot below: the pinned case
+    const r = b.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return hit && b.contains(hit) ? "" : (hit ? (hit.closest("a,button") || hit).textContent.trim().slice(0, 30) : "nothing");
+  });
+  if (pinned) fail(`at 200% text a tall card's own button sits under "${pinned}"`);
+  // …and the approach chooser, words and odds and all, stays inside the phone.
+  await big.page.locator(".modal-card button", { hasText: "Set the scene" }).first().click();
+  await big.page.waitForTimeout(600);
+  await big.page.locator("#action-host .btn.primary").click();
+  await big.page.waitForTimeout(700);
+  const chooserWide = await big.page.evaluate(() => [!!document.querySelector(".modal-card .approach-art"), document.documentElement.scrollWidth]);
+  if (!chooserWide[0]) fail("at 200% text the approach chooser never opened to check");
+  else if (chooserWide[1] > 391) fail(`at 200% text the approach chooser is ${chooserWide[1]}px wide on a 390px phone`);
+  // …and a threat's name, level and marks wrap rather than push past the edge.
+  await big.page.evaluate(() => {
+    const st = JSON.parse(localStorage.getItem("citr:v1"));
+    const m = st.careers[st.activeId].mystery;
+    m.threats = [{ id: "t-wide", name: "Invasive thoughts", level: 3, marks: 1, removed: false }];
+    localStorage.setItem("citr:v1", JSON.stringify(st));
+  });
+  await big.page.reload();
+  await big.page.waitForTimeout(700);
+  const threatWide = await big.page.evaluate(() => [!!document.querySelector(".threat-meters"), document.documentElement.scrollWidth]);
+  if (!threatWide[0]) fail("at 200% text no threat card showed to check");
+  else if (threatWide[1] > 391) fail(`at 200% text a threat card makes the Table ${threatWide[1]}px wide`);
+  await big.ctx.close();
+  if (errors.length) fail(`console error in the UX-bot checks: ${errors[0].slice(0, 120)}`);
+  if (failures.length === n) ok("a double tap, a barred tile, 200% text, field names, headings, the title, the dock and Undo hold");
+}
+
 await browser.close();
 server.close();
 console.log(failures.length ? `\n${failures.length} failed` : "\nsmoke clean");

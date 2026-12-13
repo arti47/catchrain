@@ -184,7 +184,7 @@ export function renderTables(host) {
     resultHost.hidden = false;
     // replaceChildren() would write a null out as the word "null".
     resultHost.replaceChildren(...[
-      el("h3", { text: name }),
+      el("h2", { class: "label-head", text: name }),
       el("div", { class: "dice" }, ...String(r.code).split("").map((d) => dieFace(Number(d))),
         el("span", { class: "math", text: `d66 ${r.code}` })),
       el("p", { class: "premise", text: r.value }),
@@ -277,7 +277,7 @@ export function renderOracle(host) {
     explain("Ask the game a question. Closed questions (“is anyone watching?”) go to the yes/no oracle; open ones (“what are they doing?”) get two or three words to interpret. Nothing here touches your mystery's state."));
 
   const out = el("div", { class: "card", hidden: true });
-  const history = el("div", { class: "card", hidden: true }, el("h3", { text: "Recent" }));
+  const history = el("div", { class: "card", hidden: true }, el("h2", { class: "label-head", text: "Recent" }));
   const remember = (text) => {
     history.hidden = false;
     const line = el("p", { class: "small", text });
@@ -305,7 +305,7 @@ export function renderOracle(host) {
       settle();
       const r = R.rollYesNo();
       out.hidden = false;
-      out.replaceChildren(el("h3", { text: "Yes or no" }),
+      out.replaceChildren(el("h2", { class: "label-head", text: "Yes or no" }),
         el("div", { class: "dice" }, dieFace(r.die), yesNoScale(r.die)),
         el("p", { class: "mono", text: `d6 ${r.die} — ${r.row.name}` }));
       remember(`Yes/no: ${r.row.name} (${r.die})`);
@@ -322,7 +322,7 @@ export function renderOracle(host) {
     const s = R.rollSubject(withFocus);
     const words = R.subjectWords(s);
     out.hidden = false;
-    out.replaceChildren(el("h3", { text: "Subject oracle" }),
+    out.replaceChildren(el("h2", { class: "label-head", text: "Subject oracle" }),
       wordTiles(words),
       el("p", { class: "small muted", text: [s.action && `action ${s.action.code}`, s.descriptor && `descriptor ${s.descriptor.code}`, s.focus && `focus ${s.focus.code}`].filter(Boolean).join(" · ") }));
     remember(`Subject: ${words.join(" · ")}`);

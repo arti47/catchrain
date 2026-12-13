@@ -589,7 +589,12 @@ function renderNow(host, m, scene, inScene) {
       class: `choice with-glyph ${t.id === advised && !barred ? "recommended" : ""}`.trim(), type: "button",
       "data-bot": "scene-pick", "data-bot-type": t.id, "data-bot-barred": barred ? "1" : null, "data-bot-advised": t.id === advised && !barred ? "1" : null,
       onclick: barred
-        ? () => modal({ title: t.name, overlay: true, body: el("div", {}, el("p", { text: barred.why }), el("p", { class: "small muted", text: barred.rule })), actions: [{ label: "Back" }] })
+        ? () => {
+          // Say why, and offer the scene that is open rather than only a way back.
+          const open = t.id !== "investigation" && !sceneBlocked("investigation", m) && !(individualRound && party.length > 1);
+          modal({ title: t.name, overlay: true, body: el("div", {}, el("p", { text: barred.why }), el("p", { class: "small muted", text: barred.rule })),
+            actions: open ? [{ label: "Play an investigation scene", onClick: () => startInvestigation() }, { label: "Back", kind: "ghost" }] : [{ label: "Back" }] });
+        }
         : handler,
       "aria-disabled": barred ? "true" : null,
     }, glyph(t.id, 26, "choice-glyph"),

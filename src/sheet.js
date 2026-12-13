@@ -122,7 +122,7 @@ export function ruleSheet(kind) {
     const lines = e.text.filter((t) => !def.only || def.only.test(t));
     if (!lines.length) continue;
     add(body, el("div", { class: "rule-entry" },
-      el("h4", { class: "rule-entry-name", text: e.name }),
+      el("h3", { class: "rule-entry-name", text: e.name }),
       ...lines.map((t) => el("p", { class: "small", text: t })),
       el("p", { class: "small muted", text: e.cite })));
   }

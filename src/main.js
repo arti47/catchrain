@@ -1,6 +1,6 @@
 // Boot: storage, theme, prompts, routes, the service worker and the update toast.
 
-import { $ } from "./core.js";
+import { $, el } from "./core.js";
 import { Store } from "./store.js";
 import { Settings } from "./settings.js";
 import * as R from "./rules.js";
@@ -60,9 +60,34 @@ setBadges(() => {
   return out;
 });
 
+// A double tap is one intent, not two. When the first tap changes the screen
+// (a card closes, a drawer opens), the second lands on whatever is now under the
+// finger — a barred scene tile, the drawer's way back — and undoes or derails
+// what the first did. So a tap that follows the last one within 300ms, on the
+// same spot, after the screen changed under it, is swallowed — for a finger;
+// a mouse's quick clicks are meant. A deliberate second
+// tap on a screen that did not change (a stepper, a die face) still goes through.
+{
+  const screenNow = () => `${location.hash}|${document.querySelectorAll(".modal-overlay").length}`;
+  let last = { t: -1e9, x: 0, y: 0, screen: "" };
+  let pointer = "";
+  document.addEventListener("pointerdown", (e) => { pointer = e.pointerType; }, true);
+  document.addEventListener("click", (e) => {
+    if (!e.isTrusted || e.detail === 0) return;   // keyboard and scripted clicks are never doubles
+    if (pointer !== "touch" && pointer !== "pen") return;   // a finger, not a mouse: a mouse's double-click is meant
+    const now = performance.now();
+    if (now - last.t < 300 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24 && screenNow() !== last.screen) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      return;
+    }
+    last = { t: now, x: e.clientX, y: e.clientY, screen: screenNow() };
+  }, true);
+}
+
 // Header controls
 const undoBtn = $("#undo-btn");
-undoBtn.replaceChildren(glyph("undo", 20));
+undoBtn.replaceChildren(glyph("undo", 20), el("span", { class: "undo-word", text: "Undo" }));
+undoBtn.classList.add("with-word");
 $("#settings-btn").replaceChildren(glyph("gear", 20));
 undoBtn.addEventListener("click", () => {
   const label = Store.undo();
