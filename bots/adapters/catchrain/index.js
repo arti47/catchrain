@@ -112,6 +112,7 @@ module.exports = {
   screenMap: {},
   styleHints: {},
   rules: RULES,
+  ux: require("./ux"),
   // Planted bugs: the referee must catch each (npx play-bots mutate). Files as the browser asks for them.
   mutants: [
     { id: "bands-shifted", rule: "test-bands", file: "data.js", find: '{ min: -99, max: 6, id: "failure"', replace: '{ min: -99, max: 7, id: "failure"' },

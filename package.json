@@ -15,10 +15,12 @@
     "transcript": "node .playtest/transcript.mjs",
     "bots": "play-bots run",
     "bots:quick": "play-bots run --quick",
-    "walkthrough": "node bots/walkthrough/walk.mjs"
+    "walkthrough": "node bots/walkthrough/walk.mjs",
+    "bots:ux": "play-bots ux",
+    "bots:ux:all": "play-bots ux --personas all"
   },
   "devDependencies": {
-    "playwright-core": "^1.47.0",
-    "play-bots": "github:arti47/play-bots#v1.2.0"
+    "play-bots": "github:arti47/play-bots#v1.3.1",
+    "playwright-core": "^1.47.0"
   }
 }
