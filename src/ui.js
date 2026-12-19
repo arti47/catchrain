@@ -86,6 +86,14 @@ export function closeModal() {
   if (inline) document.body.classList.remove("has-live");
   if (prev && prev.focus && prev.isConnected) prev.focus({ preventScroll: true });
   if (onClose) onClose();
+  // A card in the page closed and what had focus before it was redrawn meanwhile: focus goes to the
+  // Next button, the step the screen is asking for, rather than back to the top of the page.
+  if (inline) requestAnimationFrame(() => {
+    const a = document.activeElement;
+    if (a && a !== document.body && a.isConnected) return;
+    const next = document.querySelector("#action-host .btn.primary");
+    if (next) next.focus({ preventScroll: true });
+  });
 }
 
 export function confirmModal({ title, message, confirmLabel = "Confirm", cancelLabel = "Cancel", danger = false, overlay = false }) {

@@ -289,7 +289,9 @@ export function storyColumn(entries, { readOnly = false, hideFrom = null, seen =
     // A beat from an earlier scene takes a line on a tap, without a field
     // under every beat of the case.
     if (!readOnly && i < current && node.classList.contains("major") && !node.querySelector(".beat-input")) {
-      const prose = node.querySelector(".beat-prose");
+      // The sentence is the button, not the whole row: the dice chip beside it is a control
+      // of its own, and a control inside a button is one a screen reader cannot reach.
+      const prose = node.querySelector(".beat-prose > span:not(.glyph)") || node.querySelector(".beat-prose");
       prose.classList.add("tappable");
       prose.setAttribute("role", "button");
       prose.setAttribute("tabindex", "0");

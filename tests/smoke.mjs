@@ -3439,6 +3439,73 @@ for (const width of WIDTHS) {
   if (failures.length === n) ok("a double tap, a barred tile, 200% text, field names, headings, the title, the dock and Undo hold");
 }
 
+// 8am. what the 1.7 UX bots found: a button inside a button, focus lost after a card, a switch
+// with no focus ring, and a 25px-tall line to tap.
+{
+  const n = failures.length;
+  const { ctx, page, errors } = await newPage(390);
+  // Play one whole scene, then open a rest: the first scene's beats are now "earlier" ones.
+  await page.goto(base);
+  await page.waitForTimeout(500);
+  await page.locator("[data-bot=next]").click();
+  await page.waitForTimeout(400);
+  await page.locator(".modal-card button", { hasText: "Play the first scene" }).click();
+  await page.waitForTimeout(400);
+  for (let i = 0; i < 60; i++) {
+    const card = page.locator(".modal-card:visible");
+    if (await card.count()) {
+      const choice = card.locator("[data-bot=choice]:not([disabled])");
+      if (await choice.count()) await choice.first().click(); else await card.locator("[data-bot=dialog-action]").first().click();
+    } else {
+      const label = (await page.locator("[data-bot=next]").getAttribute("data-bot-label").catch(() => "")) || "";
+      if (!/^(Investigation scene|Find|Take|Get out|End the scene)/.test(label)) break;
+      await page.locator("[data-bot=next]").click();
+    }
+    await page.waitForTimeout(220);
+  }
+  if (await page.locator("[data-bot=scene-pick][data-bot-type=rest]:not([data-bot-barred])").count()) {
+    await page.locator("[data-bot=scene-pick][data-bot-type=rest]").click();
+    await page.waitForTimeout(500);
+  }
+  const nested = await page.evaluate(() => {
+    const ctl = "button, a[href], summary, input, textarea, select, [role=button], [tabindex]:not([tabindex='-1'])";
+    const bad = [...document.querySelectorAll("[role=button]")].filter((b) => b.getClientRects().length && b.querySelector(ctl));
+    const taps = [...document.querySelectorAll(".beat-prose .tappable, .beat-prose.tappable")].filter((e) => e.getClientRects().length);
+    return { bad: bad.length, taps: taps.length, short: taps.filter((e) => e.getBoundingClientRect().height < 44).length };
+  });
+  if (!nested.taps) fail("the stress fixture shows no earlier beat to tap: nothing to check");
+  if (nested.bad) fail(`${nested.bad} button(s) on the Table hold another control inside them`);
+  if (nested.short) fail(`${nested.short} earlier-beat line(s) to tap are under 44px tall`);
+  // The Book switch shows where the keyboard is.
+  await page.goto(`${base}#/rules`);
+  await page.waitForTimeout(400);
+  for (let i = 0; i < 40 && !(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains("seg-opt"))); i++) await page.keyboard.press("Tab");
+  // Drawn inside the switch's frame (which clips anything outside it), and different from unfocused.
+  const ring2 = await page.evaluate(() => { const o = document.activeElement; if (!o.classList.contains("seg-opt")) return { seg: false }; const on = getComputedStyle(o).boxShadow; o.blur(); const off = getComputedStyle(o).boxShadow; return { seg: true, shadow: on, same: on === off }; });
+  if (!ring2.seg) fail("Tab never reached the Book switch");
+  else if (ring2.same || !/inset/.test(ring2.shadow)) fail(`a Book switch option with keyboard focus draws no ring inside its frame (${ring2.shadow})`);
+  await ctx.close();
+  // A card closed from the keyboard hands focus to the Next button, not the top of the page.
+  const fresh = await newPage(1280);
+  await fresh.page.goto(base);
+  await fresh.page.waitForTimeout(500);
+  await fresh.page.locator("[data-bot=next]").click();
+  await fresh.page.waitForTimeout(400);
+  await fresh.page.locator(".modal-card button", { hasText: "Play the first scene" }).click();
+  await fresh.page.waitForTimeout(500);
+  await fresh.page.locator("[data-bot=next]").focus();
+  await fresh.page.keyboard.press("Enter");
+  await fresh.page.waitForTimeout(600);
+  await fresh.page.locator(".modal-card .btn.primary").first().focus();
+  await fresh.page.keyboard.press("Enter");
+  await fresh.page.waitForTimeout(700);
+  const focus = await fresh.page.evaluate(() => { const a = document.activeElement; return a ? (a.closest("#action-host") ? "next" : a.tagName + "." + a.className) : "none"; });
+  if (focus !== "next") fail(`after a card closes from the keyboard, focus is on ${focus}, not the Next button`);
+  await fresh.ctx.close();
+  if (errors.length || fresh.errors.length) fail(`console error in the 1.7 UX checks: ${(errors[0] || fresh.errors[0]).slice(0, 120)}`);
+  if (failures.length === n) ok("no button inside a button, focus comes back to Next, the switch shows focus, lines are a fingertip tall");
+}
+
 await browser.close();
 server.close();
 console.log(failures.length ? `\n${failures.length} failed` : "\nsmoke clean");

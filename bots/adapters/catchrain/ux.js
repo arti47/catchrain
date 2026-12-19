@@ -36,7 +36,10 @@ async function openScene(u) {
   // A later attempt may find a scene still open from the last one: finish it first.
   if (await u.sees("End the scene")) { await u.tap("End the scene"); await carryOn(u); }
   if (STAGES.includes(await stageNow(u))) return;
-  await u.tap("Investigation scene", { result: true });
+  // The big button names the scene the guide recommends (a rest, when the investigator is tired);
+  // choosing an investigation anyway is its tile.
+  if (await u.sees("Investigation scene")) await u.tap("Investigation scene", { result: true });
+  else await u.tap("Investigation", { result: true });
   await u.tap("Set the scene");
 }
 
@@ -160,13 +163,12 @@ module.exports = {
   // their place. "Case" is the app's deliberate everyday word for a mystery (owner, 2026-12-19).
   terms: [
     { use: "investigator", not: ["character", "hero", "player character", "PC"] },
-    { use: "attribute", not: ["stat", "stats", "skill", "skills", "ability score"] },
-    { use: "fatigue", not: ["stress", "exhaustion", "hit points", "HP", "health"] },
+    { use: "attribute", not: ["stat", "stats", "ability score"] },   // "Skill" is a word on the book's own focus oracle
+    { use: "fatigue", not: ["stress", "hit points", "HP", "health"] },   // "Persistent exhaustion" is a row of the book's own threat table
     { use: "danger", not: ["doom", "heat", "tension"] },
     { use: "threat", not: ["enemy", "monster", "foe", "opponent"] },
     { use: "keyword", not: ["perk", "feat", "trait point"] },
-    { use: "obligation", not: ["duty", "chore"] },
-    { use: "clue", not: ["evidence"] },
+    { use: "obligation", not: ["chore"] },   // "Sense of duty" is a row of the book's own motivation table
     { use: "red herring", not: ["decoy"] },
   ],
   // Game words a newcomer won't know, and what to say instead.
@@ -206,7 +208,16 @@ module.exports = {
   screen: "#screen",
   // Screen name: the route (the open card's title is added by play-bots itself).
   route: "() => location.hash.replace(/^#\\//, '').split('?')[0] || 'play'",
-  accept: [],
+  // Accepted with the owner (2026-12-19), each a deliberate design choice:
+  accept: [
+    { kind: "a11y", why: "The only a11y warning left is meta-viewport: the zoom lock is product decision 12 (CLAUDE.md §1.1); the text-size setting is the answer" },
+    { kind: "jargon", why: "The rulebook's own words (truth, obligation, keyword, danger…): the game is played in them, and each is explained where it shows (the desk's What this means, the rule sheets, the Book)" },
+    { kind: "choice-overload", screen: "^rules", why: "The Book's rules page is its table of contents: equal chapter rows under a search box" },
+    { kind: "no-primary", screen: "^rules", why: "Reading matter, nothing to press next: the table of contents" },
+    { kind: "reading-level", why: "The rule sheets and results quote the rulebook; the guide line says the next step in plain words" },
+    { kind: "lost-place", why: "Only right after the persona's own reload or back: the saved game is kept and the Table names the next step" },
+    { kind: "not-easier", why: "A scene is as long as its dice: doubles and new clues add cards to a repeat" },
+  ],
   undo: [{ id: "undo-roll", what: "Make a roll you didn't mean to, then take it back",
     async mistake(u) {
       await deal(u);

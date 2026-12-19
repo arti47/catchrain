@@ -184,6 +184,8 @@ body > * { position: relative; z-index: 1; }
   outline: none;
   box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent);
 }
+/* Inside the switch's frame, which clips what lies outside it, the ring is drawn inward. */
+.seg .seg-opt:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 
 h1, h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; line-height: 1.15; margin: 0 0 .5rem; }
 /* The heading and its note are one thing: the note is an affordance beside the
@@ -2113,7 +2115,9 @@ body.has-live .to-top { opacity: 0; pointer-events: none; }
 body.has-live[data-route="play"] #action-host { display: none; }
 body.has-live[data-route="play"] .now, body.has-live[data-route="play"] .pen { display: none; }
 .dice-chip .chip-die { width: 18px; height: 18px; border-radius: 4px; }
-.beat-prose.tappable { cursor: text; }
+.beat-prose .tappable, .beat-prose.tappable { cursor: text; }
+/* An earlier beat's sentence is a button (a tap opens a line under it): a full fingertip tall. */
+.beat-prose > .tappable { display: flex; align-items: center; min-height: var(--tap); }
 
 /* The Notebook: each case a folder holding its story. */
 .case-folder { display: block; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel-2); margin: 0 0 .55rem; color: inherit; text-decoration: none; }

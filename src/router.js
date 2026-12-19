@@ -206,7 +206,14 @@ export async function render() {
     void host.offsetWidth;
     host.classList.add("arriving");
   }
-  host.focus({ preventScroll: true });
+  // A new screen takes focus at its top. A re-render of the same screen (a card closed, a roll
+  // told) keeps what has focus; if that was redrawn away, focus goes to the Next button — the
+  // step the screen is asking for — not back to the top of the page.
+  if (!sameScreen) host.focus({ preventScroll: true });
+  else {
+    const a = document.activeElement;
+    if (!a || a === document.body || !a.isConnected) (document.querySelector("#action-host .btn.primary") || host).focus({ preventScroll: true });
+  }
   // The Story reads downward and play happens at its foot: arriving, or when
   // something new has been told, the page goes to where the story has got to.
   if (out && out.follow && (!sameScreen || out.follow === "grew")) {
