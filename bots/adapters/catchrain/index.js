@@ -102,7 +102,9 @@ module.exports = {
   initScript: (m) => `(() => {
     try {
       if (!localStorage.getItem("bots.init")) {
-        localStorage.setItem("citr:v1:settings", JSON.stringify({ multiplayer: ${partySize(m) > 1}, manualDice: ${m === "solo-manual"}, career: true, rivals: true, coach: true, sceneFraming: true, depth: false }));
+        // Merged, not replaced: a check's own page script (the UI checks' theme) may have set some already.
+        const had = JSON.parse(localStorage.getItem("citr:v1:settings") || "{}");
+        localStorage.setItem("citr:v1:settings", JSON.stringify(Object.assign({ multiplayer: ${partySize(m) > 1}, manualDice: ${m === "solo-manual"}, career: true, rivals: true, coach: true, sceneFraming: true, depth: false }, had)));
         localStorage.setItem("bots.init", "1");
       }
     } catch (_) {}

@@ -1,0 +1,83 @@
+[
+ {
+  "at": "2026-12-19T12:21:22.913Z",
+  "pictures": 80,
+  "same": 0,
+  "changed": 0,
+  "fresh": 80,
+  "fails": 80,
+  "warns": 1
+ },
+ {
+  "at": "2026-12-19T12:24:03.435Z",
+  "pictures": 80,
+  "same": 0,
+  "changed": 0,
+  "fresh": 80,
+  "fails": 0,
+  "warns": 1
+ },
+ {
+  "at": "2026-12-19T12:25:09.932Z",
+  "pictures": 80,
+  "same": 74,
+  "changed": 6,
+  "fresh": 0,
+  "fails": 6,
+  "warns": 1
+ },
+ {
+  "at": "2026-12-19T12:36:37.326Z",
+  "pictures": 80,
+  "same": 72,
+  "changed": 8,
+  "fresh": 0,
+  "fails": 8,
+  "warns": 1
+ },
+ {
+  "at": "2026-12-19T12:37:44.668Z",
+  "pictures": 80,
+  "same": 72,
+  "changed": 8,
+  "fresh": 0,
+  "fails": 4,
+  "warns": 1
+ },
+ {
+  "at": "2026-12-19T12:38:51.117Z",
+  "pictures": 80,
+  "same": 76,
+  "changed": 4,
+  "fresh": 0,
+  "fails": 0,
+  "warns": 1
+ },
+ {
+  "at": "2026-12-19T12:40:03.057Z",
+  "pictures": 80,
+  "same": 79,
+  "changed": 1,
+  "fresh": 0,
+  "fails": 1,
+  "warns": 1
+ },
+ {
+  "at": "2026-12-19T12:41:41.348Z",
+  "pictures": 80,
+  "same": 72,
+  "changed": 8,
+  "fresh": 0,
+  "fails": 4,
+  "warns": 1
+ },
+ {
+  "at": "2026-12-19T12:43:05.203Z",
+  "pictures": 80,
+  "same": 76,
+  "changed": 4,
+  "fresh": 0,
+  "fails": 0,
+  "warns": 1
+ }
+]

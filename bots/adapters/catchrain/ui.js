@@ -35,6 +35,10 @@ async function toResult(u) {
   await settle(u);
 }
 
+// The story picks a phrasing for each beat from Date.now() (presentation only, CLAUDE.md §3 "The
+// Story"); the pictures' clock moves on in real time, so these screens hold the clock still.
+const STILL = "(() => { const t = 1767268800000; Date.now = () => t; })();";
+
 const theme = (t) => `(() => { try { const k = "citr:v1:settings"; const s = JSON.parse(localStorage.getItem(k) || "{}"); s.theme = "${t}"; s.depth = false; localStorage.setItem(k, JSON.stringify(s)); } catch (_) {} })();`;
 
 module.exports = {
@@ -47,13 +51,13 @@ module.exports = {
   setup: RB.setup,
   screens: [
     { name: "first run", storage: false, open: async (u) => settle(u) },
-    { name: "deal card", storage: false, open: async (u) => { await u.tap("next"); await u.waitFor("dialog", null, 3000); await settle(u); } },
+    { name: "deal card", storage: false, open: async (u) => { await u.tap("next"); await u.waitFor("dialog", null, 3000); await settle(u); await u.eval(() => window.scrollTo(0, 0)); await u.wait(300); } },
     { name: "table", open: settle },
     { name: "investigation roll", open: async (u) => { await investigate(u, 4); await settle(u); } },
-    { name: "scene, a threat in the way", open: (u) => intoScene(u, 4) },
+    { name: "scene, a threat in the way", open: (u) => intoScene(u, 4), init: STILL },
     { name: "approach chooser (before the roll)", open: async (u) => { await intoScene(u, 1); await u.tap("next"); await u.waitFor("choice", null, 3000); await settle(u); } },
     { name: "test result (after the roll)", open: toResult },
-    { name: "story after a roll", open: async (u) => { await toResult(u); for (let i = 0; i < 6 && await u.has("dialog-action"); i++) await u.tap("dialog-action", { index: 0 }); await settle(u); } },
+    { name: "story after a roll", init: STILL, open: async (u) => { await toResult(u); for (let i = 0; i < 6 && await u.has("dialog-action"); i++) await u.tap("dialog-action", { index: 0 }); await settle(u); } },
     { name: "danger rule sheet", open: async (u) => { await click(u, "button[aria-label^='Danger']"); } },
     { name: "guide, opened", open: async (u) => { await click(u, ".coach-toggle"); } },
     { name: "investigator, front", open: async (u) => { await click(u, "a.desk-item[href='#/sheet']"); } },

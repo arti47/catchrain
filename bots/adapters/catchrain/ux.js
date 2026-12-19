@@ -10,11 +10,17 @@ const STAGES = ["Find a way in", "Find where the clue is", "Take the clue", "Get
 const NEXT = { css: "#action-host .btn.primary", label: "the big Next button" };
 
 // First launch: "Start playing" deals an investigator and a case, then into the first scene.
+// Attempts 2 and 3 (the newbie's learning curve) reopen the app on the same device: the case is
+// already dealt, so the deal is skipped — the app comes back on the Table, where play goes on.
 async function deal(u) {
-  await u.tap("Start playing");
-  // A quick double tap may already have answered the deal card.
-  if (await u.sees("Play the first scene")) await u.tap("Play the first scene");
+  if (u.attempt === 1 || await u.sees("Start playing")) {
+    await u.tap("Start playing");
+    // A quick double tap may already have answered the deal card.
+    if (await u.sees("Play the first scene")) await u.tap("Play the first scene");
+  }
   await backToTable(u);
+  // Reopened somewhere else (a drawer, the Book): back to the Table.
+  if (!(await u.eval(() => /^#\/(play)?$/.test(location.hash) || location.hash === ""))) await u.tap("Table");
 }
 
 // A stray tap can open a whole-screen sheet whose only way on is Back (noted as its own finding):
@@ -27,6 +33,9 @@ async function backToTable(u) {
 // Open the first investigation: roll 1d6 + danger, then the scene's opening beat.
 async function openScene(u) {
   await backToTable(u);
+  // A later attempt may find a scene still open from the last one: finish it first.
+  if (await u.sees("End the scene")) { await u.tap("End the scene"); await carryOn(u); }
+  if (STAGES.includes(await stageNow(u))) return;
   await u.tap("Investigation scene", { result: true });
   await u.tap("Set the scene");
 }
@@ -86,6 +95,7 @@ module.exports = {
     { id: "first-roll", goal: "Open the app for the first time, start a case, make your first roll and carry on", budget: { taps: 12, seconds: 40 },
       async run(u) {
         await deal(u);
+        if ((await stageNow(u)) === "Resolve the mystery") { u.note("The last attempt's case ended: nothing left to play on this device"); return; }
         await openScene(u);
         await playStage(u);
         await u.expect("[aria-label*='Show the arithmetic']", "The roll is told in the story, with its dice");
@@ -94,6 +104,7 @@ module.exports = {
     { id: "whole-scene", goal: "Play the first investigation scene to its end and get back to choosing a scene", budget: { taps: 40, seconds: 150 },
       async run(u) {
         await deal(u);
+        if ((await stageNow(u)) === "Resolve the mystery") { u.note("The last attempt's case ended: nothing left to play on this device"); return; }
         await openScene(u);
         for (let i = 0; i < 12; i++) {
           const now = await stageNow(u);
@@ -144,6 +155,19 @@ module.exports = {
         await u.type("Search the rules", "fatigue", { odd: false });
         await u.expect("Fatigue", "The Book opens the matching rule");
       } },
+  ],
+  // The rulebook's own words (docs/rules/, the book's chapters) and words a screen must not use in
+  // their place. "Case" is the app's deliberate everyday word for a mystery (owner, 2026-12-19).
+  terms: [
+    { use: "investigator", not: ["character", "hero", "player character", "PC"] },
+    { use: "attribute", not: ["stat", "stats", "skill", "skills", "ability score"] },
+    { use: "fatigue", not: ["stress", "exhaustion", "hit points", "HP", "health"] },
+    { use: "danger", not: ["doom", "heat", "tension"] },
+    { use: "threat", not: ["enemy", "monster", "foe", "opponent"] },
+    { use: "keyword", not: ["perk", "feat", "trait point"] },
+    { use: "obligation", not: ["duty", "chore"] },
+    { use: "clue", not: ["evidence"] },
+    { use: "red herring", not: ["decoy"] },
   ],
   // Game words a newcomer won't know, and what to say instead.
   jargon: [
