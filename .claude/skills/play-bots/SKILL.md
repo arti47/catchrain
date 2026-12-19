@@ -1,6 +1,6 @@
 ---
 name: play-bots
-description: How this project's play bots work (play-bots 1.3.1, adapter bots/adapters/catchrain) — running them, reading the report, porting or extending the adapter, the AI playtester, the UX bots (is the app easy to use?), and updating play-bots. Use when the user asks about the bots, bot tests, play testing, a bot report, UX / usability / "people get stuck", or a change that touches controls the bots use.
+description: How this project's play bots work (play-bots 1.7.0, adapter bots/adapters/catchrain) — running them, reading the report, porting or extending the adapter, the AI playtester, the UX bots (is the app easy to use?), and updating play-bots. Use when the user asks about the bots, bot tests, play testing, a bot report, UX / usability / "people get stuck", or a change that touches controls the bots use.
 ---
 
 # Play bots in this project
@@ -28,6 +28,28 @@ description: How this project's play bots work (play-bots 1.3.1, adapter bots/ad
   add one (README "UX bots"). The `ux-stranger` agent plays as a newcomer from the screen only
   (`npx play-bots ux drive …`). Fix stuck points in the app, not by loosening the checks; use
   `ux.accept` only for a finding the owner has accepted.
+- **Functionality checks:** `npm run bots:explore` (a bot taps around at random and maps every
+  screen: page errors, dead ends, unreached screens) · `npm run bots:health` (old saves in
+  `bots/saves/`, a new version mid-game, many sessions, speed + offline) · `npx play-bots run
+  --chaos` (phone-each: hold-ups, clocks off, offline phones, a stranger probing the security
+  rules). Failures are replayed with pictures (flaky or real); real ones are saved to
+  `bots/regressions.json` and replayed by quick runs. Commit `bots/saves/`,
+  `bots/regressions.json`, `bots/history/`.
+- **Rules checks:** `npm run bots:rules` — dice fairness through the Roll button, the rulebook's
+  worked examples and edge values with set dice (the adapter's `rulebook.setDice` hook), random
+  characters checked against the rules, planted changes to the data numbers. Write the checks from
+  the rulebook, not from the app's code; cite the page in `adapter.rules`.
+- **UX, stage 4 (1.7.0):** the UX run also does each task three times (learning curve — tasks
+  may branch on `u.attempt`), interrupts tasks part-way (reload, a week away, a call, rotate,
+  offline — saved data must survive), and has `keyboard` and `voice` personas (in `--personas all`).
+  List the rulebook's own words in `ux.terms`. `npm run bots:trends` shows every check's numbers over
+  time from `bots/history/` (commit it).
+- **UI checks:** `npm run bots:ui` — a picture of every screen in `adapter.ui.screens` (light and
+  dark, phone and desktop) compared with `bots/approved/ui/` (commit it); a new or changed look
+  fails until someone looks at the report and runs `npx play-bots ui --approve [screen]` — never
+  approve a change nobody looked at. Also odd screens (320 px, on its side, tablet, 200% text),
+  every word 40% longer, and consistency across screens. When a screen is added to the app, add it
+  to `ui.screens`.
 - **Update play-bots:** `npx --yes github:arti47/play-bots init --update` (moves the version pin
   to the latest release and refreshes the agent and this skill; your adapter is never touched),
   then `npm install` and `npm run bots:quick`. A project on play-bots' `main` (pin ends in `#main`)

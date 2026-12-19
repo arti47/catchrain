@@ -17,10 +17,15 @@
     "bots:quick": "play-bots run --quick",
     "walkthrough": "node bots/walkthrough/walk.mjs",
     "bots:ux": "play-bots ux",
-    "bots:ux:all": "play-bots ux --personas all"
+    "bots:ux:all": "play-bots ux --personas all",
+    "bots:explore": "play-bots explore",
+    "bots:health": "play-bots health",
+    "bots:rules": "play-bots rules",
+    "bots:ui": "play-bots ui",
+    "bots:trends": "play-bots trends"
   },
   "devDependencies": {
-    "play-bots": "github:arti47/play-bots#v1.3.1",
+    "play-bots": "github:arti47/play-bots#v1.7.0",
     "playwright-core": "^1.47.0"
   }
 }
