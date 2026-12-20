@@ -452,7 +452,9 @@ b, strong { font-weight: 650; }
 }
 .row:last-child { border-bottom: 0; }
 .row-label { color: var(--ink-2); font-size: .84rem; }
-.row-value { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.row-value { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
+/* At the phone's largest text a long value wraps inside the row rather than past the screen. */
+.row-label { min-width: 0; overflow-wrap: anywhere; }
 .defrow { padding: .5rem 0; border-bottom: 1px solid var(--line-2); }
 .defrow:last-child { border-bottom: 0; }
 .defrow .row-label {
@@ -510,13 +512,16 @@ b, strong { font-weight: 650; }
 /* A set of options, drawn as one control: one border around the lot, and the
    chosen one carried on a single moving panel instead of four loose buttons. */
 .seg {
-  display: flex; padding: 3px; gap: 2px;
+  display: flex; flex-wrap: wrap; padding: 3px; gap: 2px;
   border: 1px solid var(--line); border-radius: var(--r); background: var(--panel-2);
 }
 .seg-opt {
   /* Sized from its own label, then sharing what is left: "Everything" beside
      "Story" gets the width it needs instead of an equal share and an ellipsis. */
-  flex: 1 1 auto; min-width: 0; min-height: var(--tap); padding: .35rem .5rem;
+  flex: 1 1 auto; min-height: var(--tap); padding: .35rem .5rem;
+  /* Never narrower than its label: at the phone's largest text the options wrap to a second
+     row instead of cutting "Tables" and "Oracles" short. */
+  min-width: fit-content;
   border: 0; border-radius: calc(var(--r) - 4px); background: transparent;
   color: var(--ink-2); font: inherit; font-size: .84rem; font-weight: 600;
   cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -527,9 +532,13 @@ b, strong { font-weight: 650; }
   box-shadow: var(--shadow-1), inset 0 1px 0 rgba(255, 255, 255, .5);
 }
 .seg-opt:hover:not(.on) { color: var(--ink); }
-/* Four genres read as a block, not as three and a stray. */
+/* Four genres read as a block, not as three and a stray.
+   An option needs 6.5rem; that is rounded up to a quarter, a half or the whole row, so the four sit
+   four across, two by two, or one per row (the phone's largest text) and never three and a stray,
+   and none is pushed out past the panel. The first two lines are for a browser without round(). */
 .seg.grid { display: grid; grid-template-columns: 1fr 1fr; }
 @media (min-width: 480px) { .seg.grid { grid-template-columns: repeat(4, 1fr); } }
+.seg.grid { grid-template-columns: repeat(auto-fit, minmax(calc(round(up, min(100%, 6.5rem), 25%) - 2px), 1fr)); }
 
 .pill {
   display: inline-flex; align-items: center; gap: .3rem;
@@ -756,7 +765,7 @@ button.chip:hover { border-color: var(--accent); }
 .deck-stack .pcard {
   position: absolute; left: calc(var(--layer, 0) * 1.6px); bottom: calc(var(--layer, 0) * 1.6px);
 }
-.stacked { display: inline-flex; align-items: center; gap: .55rem; }
+.stacked { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .55rem; max-width: 100%; }
 
 /* A clue set, held like a hand: overlapped and fanned from the bottom edge. */
 .hand.fan { flex-wrap: nowrap; gap: 0; padding: 4px 0 2px 4px; }
@@ -1615,8 +1624,11 @@ label.opt.switch > .glyph { order: 0; flex: 0 0 auto; color: var(--ink-2); align
   margin: 0 0 14px; padding: .75rem .9rem .8rem; border-radius: 4px; border: 1px solid var(--line);
   border-top: 2px solid color-mix(in srgb, var(--loss) 55%, transparent);
   background: var(--panel); box-shadow: var(--shadow-1);
-  display: grid; gap: .3rem;
+  display: grid; gap: .3rem; grid-template-columns: minmax(0, 1fr);
 }
+/* At the phone's largest text a blank line ("Obligation not chosen yet") wraps inside the card. */
+.index-card > *, .index-line > span { min-width: 0; overflow-wrap: anywhere; }
+.index-card .blank { white-space: normal; }
 .index-name { font-family: var(--serif); font-size: 1.2rem; font-weight: 600; border-bottom: 1.5px solid color-mix(in srgb, var(--loss) 55%, transparent); padding-bottom: .3rem; }
 .index-trait { font-family: var(--serif); font-style: italic; color: var(--ink-2); }
 .index-attrs { display: flex; gap: .9rem; flex-wrap: wrap; }
@@ -1736,12 +1748,14 @@ button.res:focus-visible { outline: 2px solid var(--accent); outline-offset: -2p
 /* Careers: tokens and the name on one line, across the card's width. */
 .xp-list { align-items: flex-start; }
 .xp-list .stacked { flex-wrap: wrap; row-gap: .2rem; justify-content: flex-start; }
-.xp-list .stacked > span:not(.xp-tokens) { white-space: nowrap; }
+/* The name and its XP drop under the tokens as one piece, and wrap as words only when even that is
+   wider than the card (a long name at the largest text). */
+.xp-list .stacked > span:not(.xp-tokens) { text-wrap: balance; min-width: 0; }
 
 /* Home: the attributes as one row of small tiles. */
-.attr-mini-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: .45rem; padding: .5rem 0; border-bottom: 1px solid var(--line-2); }
+.attr-mini-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; padding: .5rem 0; border-bottom: 1px solid var(--line-2); }
 .attr-mini {
-  display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .45rem .2rem;
+  display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .45rem .2rem; min-width: 0; overflow-wrap: anywhere; text-align: center;
   border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel-2);
 }
 .attr-mini b { font-family: var(--serif); font-size: 1.2rem; line-height: 1; }
@@ -1869,13 +1883,19 @@ html:has(.screen.has-action) { scroll-padding-bottom: calc(var(--tabbar) + env(s
 .danger-art .danger-gauge, .danger-art svg { max-width: 64px; }
 
 /* The scene picker: four tiles, two to a row. */
-.choice-list.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: .55rem; }
-.choice-list.tiles .choice { min-width: 0; }
+/* Two across, always — the four scene types read as a two-by-two block on any phone or a desktop —
+   and one across only when a tile could not hold its name ("Investigation") at a large text size.
+   (auto-fit on a small minimum made three columns on a 430px phone, and the names spilled out.) */
+.choice-list.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(calc(50% - .3rem), min(100%, 7.5rem)), 1fr)); gap: .55rem; }
+.choice-list.tiles .choice-label { overflow-wrap: anywhere; }
+/* The tile is the measure: a name the width of "Investigation" shrinks to the tile on a 320px phone
+   rather than breaking mid-word, and is its full size everywhere it fits. */
+.choice-list.tiles .choice { min-width: 0; container-type: inline-size; }
 .choice-list.tiles .choice.with-glyph {
   flex-direction: column; align-items: flex-start; gap: .45rem; min-height: 112px; padding: .8rem;
 }
 .choice-list.tiles .choice-glyph svg { width: 34px; height: 34px; }
-.choice-list.tiles .choice-label { font-family: var(--serif); font-size: 1.1rem; }
+.choice-list.tiles .choice-label { font-family: var(--serif); font-size: min(1.1rem, 14.5cqi); }
 .choice-list.tiles .choice:not(.recommended):not([aria-disabled="true"]) .choice-note { display: none; }
 .choice-list.tiles .choice.recommended { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--panel-2)); }
 .choice-list.tiles .choice.recommended .choice-glyph { color: var(--accent); }

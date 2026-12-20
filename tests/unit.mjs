@@ -1,5 +1,7 @@
 // Unit + data harness. Rules invariants first, table completeness second.
 import { parseGate, installEnv, test, assert, eq, report } from "./harness.mjs";
+import * as nodeFs from "node:fs";
+const require_fs = () => nodeFs;
 
 installEnv();
 
@@ -832,6 +834,19 @@ await test("on a fresh case the guide and the scene buttons only offer an invest
   Store.update("worn", () => { c.investigators[0].clock = 3; c.investigators[0].fatigue = 4; });
   const step = coach.nextStep("play");
   eq(step.id, "pick-investigation", "the guide recommends an investigation first");
+});
+
+
+test("no screen types the fatigue track's five boxes or the clock's four segments (they live in data.js)", () => {
+  const { readdirSync, readFileSync } = require_fs();
+  const hits = [];
+  for (const f of readdirSync(new URL("../src/", import.meta.url))) {
+    if (!f.endsWith(".js")) continue;
+    readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8").split("\n").forEach((line, i) => {
+      if (/fatigue[^\n]{0,40}(\/5\b|of 5\b)|clock[^\n]{0,40}(\/4\b|of 4\b)/i.test(line)) hits.push(`${f}:${i + 1}`);
+    });
+  }
+  eq(hits.join(", "), "", "fatigue and clock counts read FATIGUE_BOXES / CLOCK_SEGMENTS");
 });
 
 process.exit(report() ? 0 : 1);

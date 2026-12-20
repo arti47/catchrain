@@ -340,5 +340,5 @@ export function renderSheet(host) {
   return { action: actionBar(
     m.ended ? "Resolve the mystery" : inScene ? "Back to the scene" : "Play the next scene",
     () => go(m.ended ? "solve" : "play"),
-    m.ended ? "Name the three cards" : inScene ? `${m.scene.type} scene in progress` : `Danger ${m.danger} · clock ${inv.clock}/4`) };
+    m.ended ? "Name the three cards" : inScene ? `${m.scene.type} scene in progress` : `Danger ${m.danger} · clock ${inv.clock}/${CLOCK_SEGMENTS}`) };
 }

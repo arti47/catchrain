@@ -2,7 +2,7 @@
 // boundaries between them. Controls are ordered by the book's sequence of play.
 
 import { el, add } from "./core.js";
-import { SCENE_TYPES, CLOCK_SEGMENTS, END_TRIGGERS, ATTRIBUTE_MAX, ATTRIBUTES } from "../data.js";
+import { SCENE_TYPES, CLOCK_SEGMENTS, FATIGUE_BOXES, END_TRIGGERS, ATTRIBUTE_MAX, ATTRIBUTES } from "../data.js";
 const DATA_ATTR = (id) => ATTRIBUTES.find((a) => a.id === id);
 import * as R from "./rules.js";
 import * as D from "./derived.js";
@@ -278,7 +278,7 @@ async function startInvestigation() {
     const id = await chooseModal({
       title: "If something is waiting for you",
       message: "An investigation roll can put a threat in your way before anyone has acted. Whose way is it in?",
-      options: Store.party.map((i) => ({ value: i.id, label: i.name, note: `Fatigue ${i.fatigue}/5` })),
+      options: Store.party.map((i) => ({ value: i.id, label: i.name, note: `Fatigue ${i.fatigue}/${FATIGUE_BOXES}` })),
     });
     if (!id) return;
     threatOn = Store.investigatorById(id);
@@ -636,7 +636,7 @@ function deskRow(m) {
         glyph("chairs", 16), el("span", { text: `Playing as ${inv.name}` }), el("span", { class: "desk-who-switch", text: "Switch" }))
     : null;
   const desk = el("div", { class: "desk", role: "group", "aria-label": "On the table" },
-    el("a", { class: "desk-item", href: "#/sheet", "aria-label": `${inv.name}, fatigue ${inv.fatigue} of 5. Open the investigator` },
+    el("a", { class: "desk-item", href: "#/sheet", "aria-label": `${inv.name}, fatigue ${inv.fatigue} of ${FATIGUE_BOXES}. Open the investigator` },
       el("span", { class: "desk-art inv-mini" }, el("b", { text: (inv.name || "?").trim()[0] }), fatigueMini(inv.fatigue)),
       label((inv.name || "").split(" ")[0])),
     el("a", { class: "desk-item", href: "#/clues", "aria-label": `${m.clueDeck.length} clue cards left, ${D.clueSetList(m).length} clue sets. Open the clues` },

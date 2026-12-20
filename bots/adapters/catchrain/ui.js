@@ -1,6 +1,6 @@
 /* Caught in the Rain — the UI checks (npx play-bots ui): every main screen, opened through the
    screen as a person would (taps on what is drawn there), pictured in the app's own night and day
-   themes, on a phone and a desktop, then on odd screens and with longer text.
+   themes, on a phone and a desktop, then on odd screens (the widest iPhone among them) and with longer text.
    Approved pictures live in bots/approved/ui/ (committed); approve only what someone has looked at. */
 const RB = require("./rulebook");
 
@@ -71,5 +71,13 @@ module.exports = {
     { name: "book: oracles", open: async (u) => { await tab(u, "rules"); await click(u, ".book-switch [data-bot-value='oracle']"); } },
     { name: "settings", open: async (u) => { await click(u, "#settings-btn"); } },
   ],
+  // The four odd screens play-bots looks at by default, plus the widest iPhones (430) and a small
+  // tablet held upright (600): v29's scene tiles went three across at 430 and nothing here was that
+  // wide, so the spill reached a phone before it reached a check.
+  odd: {
+    small: { width: 320, height: 568 }, landscape: { width: 844, height: 390 }, tablet: { width: 820, height: 1180 },
+    "large text": { width: 390, height: 844, fontScale: 2 },
+    "big phone": { width: 430, height: 932 }, "small tablet": { width: 600, height: 960 },
+  },
   accept: [],
 };

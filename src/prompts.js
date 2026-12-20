@@ -9,6 +9,7 @@ import { keepOracle } from "./framing.js";
 
 import { drawFigure, jokerCard, glyph, wordTiles, eventGlyph, consequenceScale } from "./art.js";
 import { Store } from "./store.js";
+import { FATIGUE_BOXES, CLOCK_SEGMENTS } from "../data.js";
 export function installPrompts() {
   setPrompts({
     async enterDie(label) {
@@ -116,7 +117,7 @@ export function eventText(e) {
     case "rival_returns": return `A rival returns: ${e.name} (1d6 ${e.roll}, slot ${e.slot}).`;
     case "rival_defeated": return `${e.name} is off your rival list.`;
     case "danger": return `Danger ${e.note === "halved" ? "halved to" : "now"} ${e.value}.`;
-    case "fatigue": return `Fatigue ${e.value}/5.`;
+    case "fatigue": return `Fatigue ${e.value}/${FATIGUE_BOXES}.`;
     case "attribute_struck": return `${e.attribute} is struck until you rest.`;
     case "all_struck": return "Every attribute is already struck.";
     case "force_escape": return "The track filled — skip to the escape stage.";
@@ -135,7 +136,7 @@ export function eventText(e) {
     case "random_event": return `Random event: ${e.words.join(" · ")}`;
     case "stage": return `Stage: ${e.stage}${e.forced ? " (forced)" : ""}.`;
     case "scene_end": return "The scene ends.";
-    case "clock": return `Clock ${e.value}/4.`;
+    case "clock": return `Clock ${e.value}/${CLOCK_SEGMENTS}.`;
     case "investigation_roll": return `Investigation roll ${e.die} + ${e.danger} danger = ${e.total}. ${e.text}`;
     case "rest": return `Rest 1d6 = ${e.die}: ${e.cleared} fatigue cleared.`;
     case "attributes_cleared": return `Attribute strikes cleared: ${e.attributes.join(", ")}.`;

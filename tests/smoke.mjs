@@ -15,6 +15,9 @@ const { server, port } = await serve();
 const browser = await launch(chromium);
 const base = `http://127.0.0.1:${port}/index.html`;
 
+// Fixed dice for a check that plays a scene: crypto.getRandomValues from a seeded generator, so the
+// check sees the same scene every run instead of whatever the dice made of it.
+const SEEDED = (seed) => `(() => { let a = ${seed} >>> 0; const next = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0); }; crypto.getRandomValues = (arr) => { for (let i = 0; i < arr.length; i++) arr[i] = next() % (2 ** (8 * arr.BYTES_PER_ELEMENT)); return arr; }; })();`;
 async function newPage(width = 390) {
   const ctx = await browser.newContext({ viewport: { width, height: 780 }, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
@@ -3444,6 +3447,7 @@ for (const width of WIDTHS) {
 {
   const n = failures.length;
   const { ctx, page, errors } = await newPage(390);
+  await page.addInitScript(SEEDED(7));
   // Play one whole scene, then open a rest: the first scene's beats are now "earlier" ones.
   await page.goto(base);
   await page.waitForTimeout(500);
@@ -3504,6 +3508,96 @@ for (const width of WIDTHS) {
   await fresh.ctx.close();
   if (errors.length || fresh.errors.length) fail(`console error in the 1.7 UX checks: ${(errors[0] || fresh.errors[0]).slice(0, 120)}`);
   if (failures.length === n) ok("no button inside a button, focus comes back to Next, the switch shows focus, lines are a fingertip tall");
+}
+
+// 8an. the rest of the 1.7 findings: a whole first roll by keyboard alone (focus goes into every
+// card), and the phone's largest text on Home, Careers, the wizard and the Book switch.
+{
+  const n = failures.length;
+  const kb = await newPage(1280);
+  await kb.page.addInitScript(SEEDED(7));
+  await kb.page.goto(base);
+  await kb.page.waitForTimeout(500);
+  await kb.page.locator("[data-bot=next]").focus();
+  const seen = [];
+  for (let i = 0; i < 12 && !(await kb.page.locator("[data-bot=test-result]").count()); i++) {
+    // A field takes Enter as a new line, as a field should: a keyboard player Tabs on to the button.
+    if (await kb.page.evaluate(() => /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName))) await kb.page.keyboard.press("Tab");
+    await kb.page.keyboard.press("Enter");
+    await kb.page.waitForTimeout(700);
+    seen.push(await kb.page.evaluate(() => (document.activeElement.innerText || document.activeElement.tagName).split("\n")[0].slice(0, 30)));
+  }
+  if (!(await kb.page.locator("[data-bot=test-result]").count())) fail(`Enter (and Tab out of a field), from Start playing, never reached a roll's result (focus went: ${seen.join(" → ")})`);
+  await kb.ctx.close();
+  const big = await newPage(390);
+  await big.page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = "html{font-size:200% !important}"; document.head.appendChild(st); }));
+  await big.page.goto(`${base}#/wizard`);
+  await big.page.waitForTimeout(600);
+  const wide = [["wizard", await big.page.evaluate(() => document.documentElement.scrollWidth)]];
+  await big.page.goto(base);
+  await big.page.waitForTimeout(500);
+  await big.page.locator("[data-bot=next]").click();
+  await big.page.waitForTimeout(400);
+  await big.page.locator(".modal-card button", { hasText: "Play the first scene" }).click();
+  await big.page.waitForTimeout(400);
+  // The longest name the tables make, so the check does not depend on which one was rolled.
+  await big.page.evaluate(() => { const k = "citr:v1"; const d = JSON.parse(localStorage.getItem(k)); const c = d.careers[d.activeId]; c.investigators[0].name = "Yorinna Rosenblum-Thatcher"; localStorage.setItem(k, JSON.stringify(d)); });
+  for (const r of ["home", "careers", "rules"]) {
+    await big.page.goto(`${base}#/${r}`);
+    await big.page.reload();
+    await big.page.waitForTimeout(500);
+    wide.push([r, await big.page.evaluate(() => document.documentElement.scrollWidth)]);
+  }
+  for (const [r, w] of wide) if (w > 391) fail(`at 200% text ${r} is ${w}px wide on a 390px phone`);
+  const cut = await big.page.evaluate(() => [...document.querySelectorAll(".book-switch .seg-opt")].filter((o) => o.scrollWidth > o.clientWidth + 1).map((o) => o.textContent));
+  if (cut.length) fail(`at 200% text the Book switch cuts ${cut.join(", ")}`);
+  await big.ctx.close();
+  if (failures.length === n) ok("a first roll by keyboard alone; the largest text fits Home, Careers, the wizard and the Book switch");
+}
+
+// 8ao. the scene tiles at every phone width: v29's auto-fit made three columns on a 430px iPhone
+// and "Investigation" spilled out of its tile into Truth's. Two across everywhere, each name on one
+// line inside its own tile.
+{
+  const n = failures.length;
+  for (const w of [320, 360, 390, 414, 430, 600, 720, 1280]) {
+    const t = await newPage(w);
+    await t.page.goto(base);
+    await t.page.waitForTimeout(500);
+    await t.page.locator("[data-bot=next]").click();
+    await t.page.waitForTimeout(400);
+    await t.page.locator(".modal-card button", { hasText: "Play the first scene" }).click();
+    await t.page.waitForTimeout(500);
+    const r = await t.page.evaluate(() => {
+      const tiles = [...document.querySelectorAll(".choice-list.tiles .choice")];
+      const cols = new Set(tiles.map((x) => Math.round(x.getBoundingClientRect().left))).size;
+      const spill = [];
+      for (const x of tiles) {
+        const tr = x.getBoundingClientRect();
+        const rg = document.createRange(); rg.selectNodeContents(x);
+        if ([...rg.getClientRects()].some((q) => q.width && (q.right > tr.right + 0.5 || q.left < tr.left - 0.5))) spill.push(x.querySelector(".choice-label").textContent);
+        const l = x.querySelector(".choice-label"); const lr = document.createRange(); lr.selectNodeContents(l);
+        if (new Set([...lr.getClientRects()].map((q) => Math.round(q.top))).size > 1) spill.push(l.textContent + " (broken across lines)");
+      }
+      return { n: tiles.length, cols, spill };
+    });
+    if (r.n !== 4 || r.cols !== 2) fail(`at ${w}px the four scene tiles sit in ${r.cols} columns (${r.n} tiles), not two`);
+    if (r.spill.length) fail(`at ${w}px a scene tile's text leaves its tile: ${r.spill.join(", ")}`);
+    await t.ctx.close();
+  }
+  // The genre switch on Book › Tables: four, two by two, or one per row, never one out past the panel.
+  for (const [w, big] of [[390, false], [390, true], [600, false], [1280, true]]) {
+    const g = await newPage(w);
+    if (big) await g.page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = "html{font-size:200% !important}"; document.head.appendChild(st); }));
+    await g.page.goto(`${base}#/rules`);
+    await g.page.waitForTimeout(500);
+    await g.page.evaluate(() => document.querySelector(".book-switch [data-bot-value=tables]").click());
+    await g.page.waitForTimeout(500);
+    const r = await g.page.evaluate(() => { const s = document.querySelector(".seg.grid"); const sr = s.getBoundingClientRect(); const o = [...s.children]; return { cols: new Set(o.map((x) => Math.round(x.getBoundingClientRect().left))).size, bad: o.filter((x) => x.getBoundingClientRect().right > sr.right + 1 || x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent) }; });
+    if (![1, 2, 4].includes(r.cols) || r.bad.length) fail(`the genre switch at ${w}px${big ? ", 200% text" : ""}: ${r.cols} across${r.bad.length ? `, ${r.bad.join(", ")} cut or outside the panel` : ""}`);
+    await g.ctx.close();
+  }
+  if (failures.length === n) ok("the scene tiles are two across, every name inside its tile, from 320px to a desktop; the genre switch keeps inside its panel");
 }
 
 await browser.close();

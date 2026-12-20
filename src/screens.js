@@ -145,7 +145,7 @@ export function renderHome(host) {
   }
 
   const label = m.ended ? "Resolve the mystery" : (m.scene && !m.scene.done) ? "Back to the scene" : "Play the next scene";
-  return { action: actionBar(label, () => go(m.ended ? "solve" : "play"), m.ended ? "Name the three cards" : `Danger ${m.danger} · clock ${inv.clock}/4`) };
+  return { action: actionBar(label, () => go(m.ended ? "solve" : "play"), m.ended ? "Name the three cards" : `Danger ${m.danger} · clock ${inv.clock}/${DATA.CLOCK_SEGMENTS}`) };
 }
 
 /** One tap from a blank app to the first scene (see wizard.expressStart). */
