@@ -88,7 +88,11 @@ setBadges(() => {
 const undoBtn = $("#undo-btn");
 undoBtn.replaceChildren(glyph("undo", 20), el("span", { class: "undo-word", text: "Undo" }));
 undoBtn.classList.add("with-word");
-$("#settings-btn").replaceChildren(glyph("gear", 20));
+// Every header button says what it is in a word under its drawing, as the tabs do: a picture
+// alone is not where someone new looks for the settings.
+$("#settings-btn").replaceChildren(glyph("gear", 20), el("span", { class: "undo-word", text: "Settings" }));
+$("#settings-btn").classList.add("with-word");
+$("#theme-btn").classList.add("with-word");
 undoBtn.addEventListener("click", () => {
   const label = Store.undo();
   const left = Store.undoDepth();

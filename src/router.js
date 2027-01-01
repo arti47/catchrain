@@ -2,7 +2,7 @@
 
 import { el, add, clear } from "./core.js";
 import { coachBar } from "./coach.js";
-import { showLive, attachLinks, xlink, ruleLink, seg, foldHelp } from "./ui.js";
+import { showLive, attachLinks, xlink, ruleLink, seg, foldHelp, glossOpen } from "./ui.js";
 import { Store } from "./store.js";
 
 const routes = new Map();
@@ -176,6 +176,9 @@ export async function render() {
   // and the links to a section's rule and owner fold in with it, so a section
   // shows its title, its drawing and its controls, and one "More".
   if (def.group !== "book") foldHelp(host);
+  // The Book's tables and oracles say what their game words mean outright; its rules pages are
+  // the words' own definitions.
+  else if (name !== "rules") host.querySelectorAll("section.card").forEach(glossOpen);
   if (LINKS[name]) attachLinks(host, LINKS[name]());
   pairHeading(host);
   if (out && out.action) {

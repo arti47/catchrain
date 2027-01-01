@@ -161,7 +161,7 @@ export function fatigueTrack(inv, onChange) {
       class: `box ${on ? "on" : ""} ${fresh ? "fresh" : ""}`.trim(), type: "button",
       "aria-label": `Fatigue box ${i + 1}${on ? ", marked" : ""}`, "aria-pressed": on ? "true" : "false",
       onclick: () => onChange(i + 1 === inv.fatigue ? i : i + 1),
-    }));
+    }, el("span", { class: "box-n", "aria-hidden": "true", text: String(i + 1) })));
   }
   return track;
 }
@@ -340,5 +340,5 @@ export function renderSheet(host) {
   return { action: actionBar(
     m.ended ? "Resolve the mystery" : inScene ? "Back to the scene" : "Play the next scene",
     () => go(m.ended ? "solve" : "play"),
-    m.ended ? "Name the three cards" : inScene ? `${m.scene.type} scene in progress` : `Danger ${m.danger} · clock ${inv.clock}/${CLOCK_SEGMENTS}`) };
+    m.ended ? "Name the three cards" : inScene ? `${m.scene.type} scene in progress` : "Back to the Table") };
 }

@@ -30,7 +30,7 @@ export function renderIntro(host) {
     explain("You play one investigator through a mystery the cards decide. Start playing rolls everything for you and puts you in the first scene; the line above the big button says what to press after that."));
   const panel = (art, title, line) => el("div", { class: "intro-panel" }, illustration(art), el("h2", { class: "intro-title", text: title }), el("p", { text: line }));
   add(host, el("div", { class: "intro-panels" },
-    panel("hero", "Caught in the rain", "A solo mystery. You play the investigator; the cards hold the truth."),
+    panel("hero", "Caught in the rain", "A solo mystery. You play the investigator; the cards hold the truth (what really happened)."),
     panel("mystery", "One tap deals you in", "An investigator and a case are rolled for you. Nothing is permanent."),
     panel("scene", "Then follow the line", "The line above the big button always says what to press next.")));
   add(host, el("div", { class: "intro-more" },
@@ -145,7 +145,7 @@ export function renderHome(host) {
   }
 
   const label = m.ended ? "Resolve the mystery" : (m.scene && !m.scene.done) ? "Back to the scene" : "Play the next scene";
-  return { action: actionBar(label, () => go(m.ended ? "solve" : "play"), m.ended ? "Name the three cards" : `Danger ${m.danger} · clock ${inv.clock}/${DATA.CLOCK_SEGMENTS}`) };
+  return { action: actionBar(label, () => go(m.ended ? "solve" : "play"), m.ended ? "Name the three cards" : "Back to the Table") };
 }
 
 /** One tap from a blank app to the first scene (see wizard.expressStart). */
@@ -827,7 +827,8 @@ export function applyTheme() {
   else document.documentElement.setAttribute("data-theme", t);
   // The header button shows the theme you are on, drawn, not a typed half-moon.
   const b = document.querySelector("#theme-btn");
-  if (b) b.replaceChildren(glyph({ system: "system", light: "sun", dark: "moon" }[t] || "system", 20));
+  if (b) b.replaceChildren(glyph({ system: "system", light: "sun", dark: "moon" }[t] || "system", 20),
+    el("span", { class: "undo-word", text: { system: "Auto", light: "Day", dark: "Night" }[t] || "Auto" }));
   paintBrowserChrome();
 }
 /**

@@ -2,7 +2,7 @@
 // No native alert/confirm/prompt anywhere in the app.
 
 import { el, add, clear } from "./core.js";
-import { RULES_LIBRARY } from "./library.js";
+import { RULES_LIBRARY, GLOSSARY } from "./library.js";
 
 let openModal = null;
 
@@ -49,6 +49,8 @@ export function modal({ title, body, actions = [], dismissable = true, onClose, 
   // Every dialog is a Moment: the whole screen, one thing to read, the buttons
   // at the bottom under the thumb. A scene's Moment opens on its drawing.
   add(card, art ? el("div", { class: "moment-art", "aria-hidden": "true" }, art) : null, head, content, actions.length ? foot : null);
+  // What the card's game words mean, folded at the foot of its body like every section's.
+  glossFold(card, content);
   const inline = !forceOverlay && !tone && inlineHere();
   const overlay = inline
     // The same card, as a beat: still `.modal-overlay` so every flow and every
@@ -416,7 +418,7 @@ export function attachLinks(host, map) {
     const card = cards.find((c) => (c.querySelector(".card-title")?.textContent || "").trim().startsWith(title));
     const kept = links.filter(Boolean);
     if (!card || !kept.length) continue;
-    let more = card.querySelector(":scope > details.aside");
+    let more = card.querySelector(":scope > details.aside:not(.words-fold)");
     if (!more) { more = el("details", { class: "aside" }, el("summary", {}, el("span", { text: "More" }))); add(card, more); }
     add(more, el("div", { class: "xlinks" }, ...kept));
   }
@@ -428,11 +430,66 @@ export function attachLinks(host, map) {
  * explanation is a tap away instead of a paragraph in the way.
  */
 export function foldHelp(host) {
-  for (const card of host.querySelectorAll("section.card")) {
-    const notes = [...card.querySelectorAll(":scope > p.small.muted")];
-    if (!notes.length) continue;
-    const more = el("details", { class: "aside" }, el("summary", {}, el("span", { text: "More" })));
-    notes[0].before(more);
+  for (const card of host.querySelectorAll("section.card")) glossFold(card);
+}
+
+/** The game's words a piece of the screen uses, in glossary order. The premise is the case's own
+    nouns ("the Rival vanished" is an object off the table), so it is not read for them. */
+export function gameWords(node) {
+  const copy = node.cloneNode(true);
+  // A section's own helper text counts (it is the section talking), its word glosses do not.
+  // A closed accordion's rows are not on the screen (the Book's d66 rows would gloss every word
+  // that happens to be a location or an object).
+  copy.querySelectorAll(".words-fold, .premise, .case-strip, textarea, input, [aria-hidden='true'], .gloss, .acc-body").forEach((e) => e.remove());
+  // Text node by text node, with a space between: "Obligation" in a row label and the value after it
+  // are two words, not "ObligationCare".
+  const parts = [], lines = new Map(), walk = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    parts.push(n.nodeValue);
+    const k = n.parentElement && n.parentElement.closest("p,li,h1,h2,h3,h4,label,small,summary,td,button,div");
+    lines.set(k, `${lines.get(k) || ""} ${n.nodeValue}`);
+  }
+  const text = parts.join(" ");
+  const said = [...lines.values()].map((l) => l.replace(/\s+/g, " ").trim()).filter((l) => l.split(" ").length > 5);
+  return GLOSSARY.filter((g) => new RegExp(`(^|[^\\w])${g.word}s?([^\\w]|$)`, "i").test(text)
+    // A word the section already defines where it uses it ("danger — how close…", "the truth
+    // (what really happened)") needs no second line.
+    && !said.some((l) => new RegExp(`${g.word}s?\\b[^.]{0,30}(\\bis\\b|\\bare\\b|means|:|=|—|\\()`, "i").test(l)));
+}
+const glossLine = (g) => el("p", { class: "small muted gloss" }, el("b", { text: g.word[0].toUpperCase() + g.word.slice(1) }), ` — ${g.say}.`);
+const wordList = (ws) => ws.length < 3 ? ws.join(" and ") : `${ws.slice(0, -1).join(", ")} and ${ws[ws.length - 1]}`;
+
+/**
+ * The word budget, and the words. A section's helper paragraphs fold into one "More" at its foot,
+ * and so does the meaning of every game word the section uses: the fold names those words
+ * ("More · what danger and clock mean"), so someone who has never read the book sees that the
+ * meaning is one tap away, without a paragraph in the way. `into` is where the fold goes (a card's
+ * body); without it the fold goes before the first helper paragraph, or at the section's foot.
+ */
+export function glossFold(card, into) {
+  const notes = [...card.querySelectorAll(":scope > p.small.muted:not(.gloss)")];
+  const words = gameWords(card);
+  if (notes.length) {
+    let more = card.querySelector(":scope > details.aside:not(.words-fold)");
+    if (!more) { more = el("details", { class: "aside" }, el("summary", {}, el("span", { text: "More" }))); notes[0].before(more); }
     for (const p of notes) add(more, p);
   }
+  // The words fold sits under the section's title, where someone new looks first, and names the
+  // words it explains; the section's own More stays at its foot.
+  if (words.length && !card.querySelector(".words-fold")) {
+    const fold = el("details", { class: "aside words-fold" },
+      el("summary", {}, el("span", { text: `What ${wordList(words.map((g) => g.word))} mean${words.length === 1 ? "s" : ""}` })),
+      ...words.map(glossLine));
+    const head = card.querySelector(":scope > .card-title, :scope > .modal-head, :scope > h2");
+    if (into) into.prepend(fold); else if (head) head.after(fold); else card.prepend(fold);
+  }
+}
+
+/** The Book is reading matter: a section there says what its game words mean outright. */
+export function glossOpen(card) {
+  const words = gameWords(card);
+  if (!words.length) return;
+  const head = card.querySelector(":scope > .card-title, :scope > h2");
+  const box = el("div", { class: "glosses" }, ...words.map(glossLine));
+  if (head) head.after(box); else card.prepend(box);
 }

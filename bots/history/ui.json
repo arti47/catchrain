@@ -142,5 +142,32 @@
   "fresh": 0,
   "fails": 0,
   "warns": 1
+ },
+ {
+  "at": "2027-01-01T10:58:33.809Z",
+  "pictures": 80,
+  "same": 2,
+  "changed": 78,
+  "fresh": 0,
+  "fails": 78,
+  "warns": 1
+ },
+ {
+  "at": "2027-01-01T11:13:57.940Z",
+  "pictures": 80,
+  "same": 2,
+  "changed": 78,
+  "fresh": 0,
+  "fails": 78,
+  "warns": 1
+ },
+ {
+  "at": "2027-01-01T11:15:34.456Z",
+  "pictures": 80,
+  "same": 2,
+  "changed": 78,
+  "fresh": 0,
+  "fails": 0,
+  "warns": 1
  }
 ]

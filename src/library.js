@@ -59,7 +59,7 @@ export const RULES_LIBRARY = [
 
   { name: "Investigating", entries: [
     { id: "investigation-roll", name: "The investigation roll", cite: "Ch.2, Investigation scenes", text: [
-      "1d6 plus your current danger. 1–3: you are in quietly, starting at discovery. 4–5: start at infiltration with a level 1 threat. 6 or more: start at infiltration with a level 2 threat.",
+      "1d6 (one ordinary die) plus your current danger. 1–3: you are in quietly, starting at discovery. 4–5: start at infiltration with a level 1 threat. 6 or more: start at infiltration with a level 2 threat.",
       "Danger makes this roll worse, which is how the pressure compounds.",
     ] },
     { id: "stages", name: "The four stages", cite: "Ch.2, Investigation stages", text: [
@@ -147,4 +147,33 @@ export const RULES_LIBRARY = [
       "In a scene only one investigator is in, the others can play the people around them: the person the obligation is owed to, the voice on the phone.",
     ] },
   ] },
+];
+
+/**
+ * The game's own words, each in one plain sentence, for someone who has not read
+ * the book. A section that uses one of these words offers its meaning under its
+ * "More" (ui.glossFold); the Book, which is reading matter, shows it outright.
+ * Plain wording only: every rule these sentences touch is stated in full in
+ * RULES_LIBRARY and enforced by the engine, never here.
+ */
+export const GLOSSARY = [
+  { word: "danger", say: "how close the case is to going wrong; it rises as you push on, and a roll under it brings new trouble" },
+  { word: "threat", say: "someone or something in the scene working against you; it acts after your rolls until you beat it" },
+  { word: "rival", say: "an enemy that got away and can come back in a later scene" },
+  { word: "clock", say: "the four parts of a day; every scene fills one, and a full clock turns the day" },
+  { word: "fatigue", say: "tiredness, five boxes; when they fill, your best attribute can't be used until you rest" },
+  { word: "keyword", say: "a word you can spend once for an edge, then it is used up" },
+  { word: "signature", say: "your investigator's own special word, which comes back after a rest" },
+  { word: "obligation", say: "something in your investigator's life they must keep up; each day it is neglected tires them" },
+  { word: "truth", say: "what really happened, hidden in three cards you name at the end" },
+  { word: "consequence", say: "what goes wrong after a roll, read off a table with one die" },
+  { word: "stage", say: "one of the four steps of an investigation scene" },
+  { word: "discovery", say: "the step where you find where the clue is" },
+  { word: "infiltration", say: "the step where you get in past whatever is in the way" },
+  { word: "acquisition", say: "the step where you take the clue" },
+  { word: "escape", say: "the step where you get out with trouble still on you" },
+  { word: "oracle", say: "a random answer, or a pair of words to spark an idea, when you are not sure" },
+  { word: "1d6", say: "one ordinary die, numbered 1 to 6" },
+  { word: "2d6", say: "two six-sided dice added together" },
+  { word: "d66", say: "two dice read as tens and units, 11 to 66" },
 ];

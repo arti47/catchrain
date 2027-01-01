@@ -24,6 +24,7 @@
   --danger:     #9a6413;   /* the danger track */
   --danger-dim: rgba(154, 100, 19, .14);
   --loss:       #9c3a32;   /* damage, fatigue, false leads */
+  --loss-ink:   #ffffff;   /* a figure drawn on a loss fill */
   --loss-dim:   rgba(156, 58, 50, .12);
   --ok:         #2f6b4d;
   --ok-dim:     rgba(47, 107, 77, .12);
@@ -70,6 +71,7 @@
     --danger:     #e5b45f;
     --danger-dim: rgba(229, 180, 95, .16);
     --loss:       #e0817a;
+    --loss-ink:   #1d0d0b;
     --loss-dim:   rgba(224, 129, 122, .15);
     --ok:         #7fc49b;
     --ok-dim:     rgba(127, 196, 155, .15);
@@ -96,6 +98,7 @@
   --danger:     #e5b45f;
   --danger-dim: rgba(229, 180, 95, .16);
   --loss:       #e0817a;
+  --loss-ink:   #1d0d0b;
   --loss-dim:   rgba(224, 129, 122, .15);
   --ok:         #7fc49b;
   --ok-dim:     rgba(127, 196, 155, .15);
@@ -260,7 +263,9 @@ b, strong { font-weight: 650; }
 .brand-name { font-family: var(--serif); font-size: 1rem; font-weight: 600; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .header-tools { display: flex; gap: 2px; flex: none; }
 /* Undo says so in a word: an arrow alone is not where a newcomer looks for a way back. */
-.icon-btn.with-word { gap: .3rem; padding: 0 .55rem 0 .4rem; font-size: .86rem; font-weight: 600; }
+/* Every header button says what it is, in a word under its drawing (as the tabs do). */
+.icon-btn.with-word { text-decoration: none; flex-direction: column; gap: 2px; padding: 0 .4rem; font-size: .69rem; font-weight: 650; line-height: 1; letter-spacing: .01em; }
+.header-tools .icon-btn.with-word svg { width: 18px; height: 18px; }
 .icon-btn {
   min-width: var(--tap); min-height: var(--tap); border: 0; background: transparent;
   color: var(--ink-3); font-size: 1rem; border-radius: var(--r-sm); cursor: pointer;
@@ -591,7 +596,21 @@ b, strong { font-weight: 650; }
 .track { display: flex; gap: .3rem; flex-wrap: wrap; }
 .box {
   width: var(--tap); height: var(--tap); padding: 0; border: 0; background: none; cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
+  display: grid; place-items: center;
+}
+/* Each box is numbered, 1 to 5: a row of empty squares is a picture, a numbered track is a count. */
+/* On the sheet the number is the box itself: its face carries the fill, so the number is read
+   against what it is actually drawn on. */
+.box:has(.box-n)::before { display: none; }
+.box .box-n {
+  width: 26px; height: 30px; border-radius: 5px; display: grid; place-items: center;
+  border: 1px solid var(--line); background: var(--panel-2); box-shadow: inset 0 2px 4px rgba(20, 22, 26, .1);
+  font-size: .72rem; font-weight: 650; color: var(--ink-2); font-variant-numeric: tabular-nums;
+  transition: background .12s ease, border-color .12s ease;
+}
+.box.on .box-n {
+  background: var(--loss); border-color: color-mix(in srgb, var(--loss) 75%, black); color: var(--loss-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 1px 2px rgba(20, 22, 26, .2);
 }
 .box::before {
   content: ""; width: 26px; height: 30px; border-radius: 5px;
@@ -1139,7 +1158,9 @@ details.framing .ask li { font-size: .89rem; margin-bottom: .15rem; }
 .coach-line {
   flex: 1 1 auto; min-width: 0;
   font-family: var(--serif); font-size: .95rem;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  /* The guide's line is said whole: it wraps to a second line rather than ending in "…" mid-word.
+     The dock is measured into --dock, so a taller line never covers the page. */
+  overflow-wrap: anywhere; line-height: 1.3;
 }
 .coach-chevron {
   flex: 0 0 auto; width: 8px; height: 8px; margin-right: 2px;
@@ -1336,7 +1357,7 @@ details.framing .ask li { font-size: .89rem; margin-bottom: .15rem; }
 /* Marks that just happened arrive; everything else simply stands. */
 @keyframes ink-stamp { 0% { transform: scale(1.45); opacity: .15; } 60% { transform: scale(.94); opacity: 1; } 100% { transform: none; } }
 @keyframes seg-in { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
-:root:not([data-depth="off"]) .box.fresh::before { animation: ink-stamp .38s cubic-bezier(.3, .7, .3, 1) both; }
+:root:not([data-depth="off"]) .box.fresh::before, :root:not([data-depth="off"]) .box.fresh .box-n { animation: ink-stamp .38s cubic-bezier(.3, .7, .3, 1) both; }
 :root:not([data-depth="off"]) .clock .seg-on.fresh {
   transform-box: view-box; transform-origin: 50% 50%;
   animation: seg-in .5s cubic-bezier(.2, .8, .3, 1) both;
@@ -1416,6 +1437,11 @@ details.framing .ask li { font-size: .89rem; margin-bottom: .15rem; }
 
 /* Oracle words as tiles. */
 .word-tiles { display: flex; flex-wrap: wrap; gap: .45rem; margin: .3rem 0 .6rem; }
+/* A beat's two oracle words, as ideas to tap under its line. */
+.line-ideas { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .1rem 0 .3rem; }
+.line-ideas[hidden] { display: none; }
+.word-tile.small-tile { font-size: .95rem; min-height: var(--tap); padding: .2rem .7rem; color: var(--ink-2); }
+.line-ideas small { color: var(--ink-3); font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
 .word-tile {
   font-family: var(--serif); font-size: 1.1rem; padding: .35rem .75rem;
   border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2);
@@ -1916,6 +1942,10 @@ details.aside > summary::after {
   transform: rotate(45deg); margin: 0 0 3px .2rem; transition: transform .15s ease;
 }
 details.aside[open] > summary::after { transform: rotate(225deg); margin: 3px 0 0 .2rem; }
+/* What a game word means: one plain line each, under a section's More (or open in the Book). */
+.gloss { margin: .35rem 0 0; }
+.gloss b { color: var(--ink-2); font-weight: 650; }
+.glosses { margin: -.1rem 0 .6rem; }
 
 /* A first session: the Next button is pointed at. */
 @keyframes next-hint { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 0%, transparent); } }

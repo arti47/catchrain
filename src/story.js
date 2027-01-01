@@ -192,7 +192,7 @@ function lineField(entry, readOnly, open = true) {
   const ta = el("textarea", {
     class: "beat-input", rows: 1, "data-bot": "beat-line",
     "aria-label": "Your line",
-    placeholder: meta.prompt ? `Add a line… (${meta.prompt})` : "Add a line…",
+    placeholder: "Add a line…",
   });
   ta.value = meta.line || "";
   const grow = () => { ta.style.height = "auto"; ta.style.height = `${ta.scrollHeight}px`; };
@@ -200,7 +200,19 @@ function lineField(entry, readOnly, open = true) {
   ta.addEventListener("change", () => Store.setLine(entry.id, ta.value.trim()));
   ta.addEventListener("blur", () => Store.setLine(entry.id, ta.value.trim()));
   requestAnimationFrame(grow);
-  return ta;
+  if (!meta.prompt) return ta;
+  // The oracle's two words for this beat are ideas to tap, not grey words in the box that vanish
+  // the moment you start: a tap puts the word in your line. They step aside once you have written.
+  const ideas = el("div", { class: "line-ideas" }, el("small", { text: "Ideas" }),
+    ...String(meta.prompt).split(" · ").filter(Boolean).map((w) => el("button", {
+      class: "word-tile small-tile", type: "button", "aria-label": `Use “${w}” in your line`, "data-word": w,
+      onclick: () => { ta.value = `${ta.value}${ta.value && !/\s$/.test(ta.value) ? " " : ""}${w}`; Store.setLine(entry.id, ta.value.trim()); grow(); ta.focus(); ideas.hidden = true; },
+    }, `+ ${w}`)));
+  ideas.hidden = !!ta.value.trim();
+  ta.addEventListener("input", () => { ideas.hidden = !!ta.value.trim(); });
+  const wrap = el("div", { class: "beat-write" }, ta, ideas);
+  wrap.focus = (o) => ta.focus(o);
+  return wrap;
 }
 
 /** What scene an entry opened, if it opened one. */

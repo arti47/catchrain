@@ -296,7 +296,7 @@ async function startInvestigation() {
       el("div", { class: "dice" }, dieFace(out.die),
         el("span", { class: "math", text: `1d6 ${out.die} + danger ${out.danger} = ${out.total}` })),
       investigationScale(out.total),
-      el("p", { text: out.row.text }),
+      // The roll's sentence is the first line of the list below; said once, not twice.
       eventList(out.events)),
     actions: [{ label: "Set the scene" }],
   });
@@ -611,9 +611,9 @@ function renderNow(host, m, scene, inScene) {
   }
   // One recommendation, not two: the bar offers the scene the guide names.
   if (advised === "truth") return { action: actionBar("Truth scene", startTruth, "Turn a clue set over") };
-  if (advised === "rest") return { action: actionBar("Rest scene", startRest, "Clear 1d6 fatigue and every strike") };
+  if (advised === "rest") return { action: actionBar("Rest scene", startRest, "Clear a die's worth of fatigue and every strike") };
   if (advised === "obligation") return { action: actionBar("Obligation scene", startObligation, "Attend it before the day turns") };
-  return { action: actionBar("Investigation scene", startInvestigation, `Roll 1d6 + ${m.danger} danger`) };
+  return { action: actionBar("Investigation scene", startInvestigation, `Roll a die + ${m.danger} danger`) };
 }
 
 /** The case on its strip: the genre's mark, the number, the sentence. Opens the sheet. */
@@ -720,6 +720,8 @@ function renderInvestigation(host, m, scene) {
   // named. It sits where the scene is played, at the foot of the story.
   const stages = section("Stages", botTag(stagePath(scene), "stage", { stage: scene.stage, force: scene.forceEscape ? 1 : 0 }),
     el("p", { class: "small muted", text: R.stage(scene.stage).note }),
+    // Said where the stages are: moving on is what costs danger (ruling A14; lifecycle.completeStage).
+    el("p", { class: "small muted", text: "Each time you clear a stage and move on to the next, danger rises by 1. Clearing the last one ends the scene at no cost." }),
     scene.forceEscape ? el("p", { class: "small", text: "The track filled — you are running for the door." }) : null);
   // Where you are in the scene first; then, until it is set, the scene's opening beat.
   add(host, stages, Story.framingBeat(scene, Store.investigator.name));

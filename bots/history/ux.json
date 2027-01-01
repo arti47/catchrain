@@ -739,5 +739,31 @@
    "far-by-keyboard": 1,
    "not-recovered": 3
   }
+ },
+ {
+  "at": "2027-01-01T11:34:38.213Z",
+  "ease": 100,
+  "fails": 0,
+  "warns": 2,
+  "ease:newbie": 100,
+  "ease:impatient": 100,
+  "ease:rules-veteran": 100,
+  "ease:large-text": 100,
+  "taps:first-roll": 7,
+  "taps:whole-scene": 17,
+  "taps:write-line": 3,
+  "taps:ask-oracle": 3,
+  "taps:what-is-danger": 4,
+  "taps:investigator": 4,
+  "taps:look-up": 2,
+  "byPersona": {
+   "newbie": 100,
+   "impatient": 100,
+   "rules-veteran": 100,
+   "large-text": 100
+  },
+  "kinds": {
+   "not-recovered": 2
+  }
  }
 ]

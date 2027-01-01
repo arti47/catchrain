@@ -1988,7 +1988,8 @@ for (const width of WIDTHS) {
       ruled: grid ? grid.querySelectorAll(".pcard.ruled").length : -1,
       backs: grid ? grid.querySelectorAll(".pcard.back").length : -1,
       seen,
-      gridFirst: grid ? grid.closest(".card").querySelector(".face-grid") === grid.closest(".card").children[1] : false,
+      // After the title and its "What … mean" fold of game words, the grid is the first thing.
+      gridFirst: grid ? grid.closest(".card").querySelector(".face-grid") === [...grid.closest(".card").children].filter((c) => !c.matches(".words-fold"))[1] : false,
       stacks: document.querySelectorAll(".deck-stack").length,
       fanned: !!document.querySelector(".clue-set:not(.truth) .hand.fan"),
       truthTurn: truthCard ? getComputedStyle(truthCard).transform : "none",
@@ -3598,6 +3599,54 @@ for (const width of WIDTHS) {
     await g.ctx.close();
   }
   if (failures.length === n) ok("the scene tiles are two across, every name inside its tile, from 320px to a desktop; the genre switch keeps inside its panel");
+}
+
+// 8ap. what play-bots 1.9.0's understanding checks found: game words with no meaning on the screen,
+// icon-only header buttons and fatigue boxes, a line box whose ideas were only grey words, the
+// investigation card saying its sentence twice, and the guide's line cut off with "…".
+{
+  const n = failures.length;
+  const { ctx, page } = await newPage(390);
+  await page.addInitScript(SEEDED(7));
+  await page.goto(base);
+  await page.waitForTimeout(500);
+  const hdr = await page.evaluate(() => ["#undo-btn", "#theme-btn", "#settings-btn"].map((s) => (document.querySelector(s).innerText || "").trim()));
+  if (hdr.some((t) => !/[a-z]/i.test(t))) fail(`a header button is only a picture: ${JSON.stringify(hdr)}`);
+  await page.locator("[data-bot=next]").click();
+  await page.waitForTimeout(500);
+  const deal = await page.evaluate(() => { const f = document.querySelector(".modal-card .words-fold summary"); return f ? f.textContent : ""; });
+  if (!/keyword/.test(deal) || !/obligation/.test(deal)) fail(`the deal card does not offer what keyword and obligation mean (“${deal}”)`);
+  await page.locator(".modal-card button", { hasText: "Look around first" }).click();
+  await page.waitForTimeout(500);
+  const next = await page.evaluate(() => { const c = [...document.querySelectorAll("section.card")].find((x) => /What next/.test(x.textContent)); const f = c && c.querySelector(":scope > .words-fold"); return f ? { sum: f.querySelector("summary").textContent, lines: [...f.querySelectorAll(".gloss")].map((g) => g.textContent) } : null; });
+  if (!next || !/danger/.test(next.sum) || !/threat/.test(next.sum)) fail(`the scene picker does not offer what danger and threat mean (${JSON.stringify(next)})`);
+  else if (!next.lines.some((l) => /^Danger — /.test(l))) fail("the scene picker's words fold has no line for danger");
+  const guideCut = await page.evaluate(() => { const l = document.querySelector(".coach-line"); return l ? getComputedStyle(l).textOverflow === "ellipsis" : false; });
+  if (guideCut) fail("the guide's line still ends in an ellipsis instead of wrapping");
+  await page.locator("[data-bot=next]").click();
+  await page.waitForTimeout(700);
+  const inv = await page.evaluate(() => { const c = document.querySelector(".modal-card"); if (!c) return null; const t = c.innerText; const s = t.split(/\n+|(?<=[.!])\s+/).filter((x) => x.split(" ").length > 5); return s.filter((x, i) => s.indexOf(x) !== i); });
+  if (inv === null) fail("no investigation card to read");
+  else if (inv.length) fail(`the investigation card says a sentence twice: ${inv[0]}`);
+  for (let i = 0; i < 4 && await page.locator(".modal-card [data-bot=dialog-action]").count(); i++) { await page.locator(".modal-card [data-bot=dialog-action]").first().click(); await page.waitForTimeout(400); }
+  const ideas = await page.evaluate(() => { const b = document.querySelector(".beat-write"); if (!b) return null; const t = b.querySelector("textarea"), i = b.querySelector(".line-ideas"); return { ph: t.placeholder, tiles: i ? [...i.querySelectorAll("button")].map((x) => x.textContent) : [], label: i ? (i.querySelector("small") || {}).textContent : "" }; });
+  if (!ideas) fail("no line box under a beat of the scene in play");
+  else {
+    if (ideas.tiles.length < 2) fail(`a beat's line has no idea tiles (${JSON.stringify(ideas)})`);
+    if (/\(/.test(ideas.ph)) fail(`the line box still hides its ideas in grey words: “${ideas.ph}”`);
+    if (ideas.tiles.length) {
+      await page.locator(".line-ideas button").first().click();
+      await page.waitForTimeout(200);
+      const v = await page.evaluate(() => document.querySelector(".beat-write textarea").value);
+      if (!v.includes(ideas.tiles[0].replace(/^\+ /, ""))) fail(`tapping an idea tile did not put its word in the line (“${v}”)`);
+    }
+  }
+  await page.goto(`${base}#/sheet`);
+  await page.waitForTimeout(500);
+  const boxes = await page.evaluate(() => [...document.querySelectorAll(".track .box")].map((b) => b.innerText.trim()));
+  if (!boxes.length || boxes.some((t, i) => t !== String(i + 1))) fail(`the fatigue boxes are not numbered: ${JSON.stringify(boxes)}`);
+  await ctx.close();
+  if (failures.length === n) ok("game words say what they mean; header buttons and fatigue boxes carry words; a line has ideas to tap; nothing is said twice or cut off");
 }
 
 await browser.close();
