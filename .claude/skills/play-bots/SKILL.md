@@ -1,6 +1,6 @@
 ---
 name: play-bots
-description: How this project's play bots work (play-bots 1.7.0, adapter bots/adapters/catchrain) — running them, reading the report, porting or extending the adapter, the AI playtester, the UX bots (is the app easy to use?), and updating play-bots. Use when the user asks about the bots, bot tests, play testing, a bot report, UX / usability / "people get stuck", or a change that touches controls the bots use.
+description: How this project's play bots work (play-bots 1.9.0, adapter bots/adapters/catchrain) — running them, reading the report, porting or extending the adapter, the AI playtester, the UX bots (is the app easy to use?), and updating play-bots. Use when the user asks about the bots, bot tests, play testing, a bot report, UX / usability / "people get stuck", or a change that touches controls the bots use.
 ---
 
 # Play bots in this project
@@ -21,6 +21,9 @@ description: How this project's play bots work (play-bots 1.7.0, adapter bots/ad
 - **Tags:** the bots only tap and read `data-bot="…"` attributes. Keep them when redesigning; add
   one when adding a control the bots need; extend `flows.js` when a new play path appears.
 - **Porting / extending:** follow `node_modules/play-bots/README.md` ("Porting to another game").
+- **Game tester:** say "quick test" or "full test" — the `game-tester` skill runs the checks in order, writes
+  `docs/TEST-REPORT-<date>.md` and never fixes code; `game-tester-checker` rejects unsupported findings. Its memory is
+  `.claude/game-tester/`; the shared `docs/LESSONS-FOR-OTHER-APPS.md` gets this app's lessons.
 - **AI playtester:** the `solo-rpg-playtester` agent plays a session through `npx play-bots drive`.
 - **UX bots:** `npm run bots:ux` (quick personas) · `npm run bots:ux:all` — personas play the
   adapter's `ux.tasks` by visible label and flag dead ends, a result with only ✕, no clear next
@@ -28,6 +31,11 @@ description: How this project's play bots work (play-bots 1.7.0, adapter bots/ad
   add one (README "UX bots"). The `ux-stranger` agent plays as a newcomer from the screen only
   (`npx play-bots ux drive …`). Fix stuck points in the app, not by loosening the checks; use
   `ux.accept` only for a finding the owner has accepted.
+- **Human understanding (1.8.0):** `npm run bots:understand` — does someone who has never played know what to do on every screen? Fixed
+  checks, plus two fresh `comprehension-beginner` agents (careful, hurried) who read `understand pack`'s folder or play a whole game
+  (`understand play`). Run both beginners on every **changed** screen before a release. Never tell them what changed or what is true.
+  Show the owner the list (`understand mark`) and let them pick; fix the app's words, not the checks. When a real person gets
+  confused, add that screen with `was` (the revision) and `said` (their words) to `adapter.understand.screens`.
 - **Functionality checks:** `npm run bots:explore` (a bot taps around at random and maps every
   screen: page errors, dead ends, unreached screens) · `npm run bots:health` (old saves in
   `bots/saves/`, a new version mid-game, many sessions, speed + offline) · `npx play-bots run

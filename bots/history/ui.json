@@ -133,5 +133,14 @@
   "fresh": 0,
   "fails": 0,
   "warns": 1
+ },
+ {
+  "at": "2027-01-01T03:22:16.518Z",
+  "pictures": 80,
+  "same": 80,
+  "changed": 0,
+  "fresh": 0,
+  "fails": 0,
+  "warns": 1
  }
 ]
